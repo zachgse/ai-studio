@@ -1,0 +1,60 @@
+// Shared types for the API and the UI. Client-safe: no Node imports.
+import type { PermissionMode, RunState } from './events';
+
+export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+export type DocKey = 'claude' | 'requirements' | 'architecture' | 'database' | 'design-system' | 'implementation';
+
+/** App-side metadata for a thread. The thread id is also the SDK session id. */
+export type ThreadMeta = {
+  title?: string;
+  createdAt: string;
+  /** False until the first run has started (no SDK session file yet). */
+  started: boolean;
+  costUsd: number;
+  lastState: RunState;
+  /** "Allow for this session" rules: a tool name, or "Bash(<exact command>)". */
+  sessionAllow: string[];
+};
+
+export type Project = {
+  id: string;
+  name: string;
+  dir: string;
+  createdAt: string;
+  docs: DocKey[];
+  mode: PermissionMode;
+  model?: string;
+  effort?: Effort;
+  pinnedSkills: string[];
+  pinnedDocs: DocKey[];
+  threads: Record<string, ThreadMeta>;
+  /** Set when the wizard or an import started drafting docs; cleared when the user approves them. */
+  docsReview?: { threadId: string; startedAt: string };
+};
+
+export type Settings = {
+  version: 1;
+  projectsRoot: string;
+  defaultModel?: string;
+  notifications: boolean;
+};
+
+/** A thread as the sidebar shows it: app metadata merged with the SDK session list. */
+export type ThreadInfo = {
+  id: string;
+  title: string;
+  updatedAt: number;
+  costUsd: number;
+  state: RunState;
+  /** Started from the CLI, not from the app. */
+  external: boolean;
+};
+
+/** One item of a thread's history, rebuilt from the SDK session file. */
+export type HistoryItem =
+  | { kind: 'text'; id: string; role: 'user' | 'assistant'; text: string; images?: string[] }
+  | { kind: 'tool'; id: string; name: string; input: unknown; output?: string; ok?: boolean };
+
+/** Claude plan limits: the 5-hour session window and the weekly window. */
+export type UsageWindow = { pct: number; resetsAt: string | null };
+export type UsageInfo = { available: boolean; fiveHour?: UsageWindow; sevenDay?: UsageWindow; fetchedAt: number; error?: string };
