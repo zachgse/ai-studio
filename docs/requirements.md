@@ -12,10 +12,10 @@ One user (the owner), on their own Windows machine, in a browser at `http://127.
 - R1.1 Projects sidebar: every folder directly in the projects root (default `~/Documents/Projects`, changeable in settings) is listed automatically, plus projects created in any other folder. Pick one and type: that starts a Claude Code session in its folder, as running `claude` there does. Only projects outside the root can be removed from the list.
 - R1.2 Threads per project: create, rename, delete and resume. Threads are SDK sessions, so they can also be resumed with `claude --resume`.
 - R1.3 Chat streams token by token. Tool calls show as collapsible rows. Thinking can be collapsed.
-- R1.4 Permission modes: Ask before edits (the default), Auto-accept edits, Plan. Each project remembers the last mode used.
+- R1.4 Permission modes: Auto (the default; like the CLI in the editor, commands, edits and subagents run without asking; risky calls still ask and secrets are denied), Ask (confirm every call the CLI would ask about), Plan. Each project remembers the last mode used.
 - R1.5 Permission modal: Allow once / Allow for this session / Deny with a note. The guard runs before the modal: secrets are refused, and risky calls always ask (no session option). **Later** hides a request without answering it, and a "Weeblet needs you" bar in that thread brings it back, so other threads stay usable.
 - R1.6 Question modal for AskUserQuestion, with options plus free text.
-- R1.7 Plan card: Approve and build (switches to Auto-accept edits and continues) or Revise (sends your notes back).
+- R1.7 Plan card: Approve and build (switches to Auto and continues) or Revise (sends your notes back).
 - R1.8 Model and effort picker for each thread.
 - R1.9 Several threads can run at the same time. Each thread has one active run and a Stop button.
 - R1.10 Weeblet behaves like the CLI agent, including subagents (built-in, global and project ones). An Agent row shows the subagent's model and steps.

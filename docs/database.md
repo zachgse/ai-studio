@@ -20,7 +20,7 @@ type Project = {
   createdAt: string;       // ISO
   found?: true;            // sits directly in the projects root; hidden while its folder is not there
   docs: DocKey[];          // which docs this project uses
-  mode: 'default' | 'acceptEdits' | 'plan';   // last used permission mode
+  mode: 'default' | 'acceptEdits' | 'plan';   // last used mode; 'acceptEdits' is shown as Auto, the default for new projects
   model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
   pinnedSkills: string[];
   pinnedDocs: DocKey[];

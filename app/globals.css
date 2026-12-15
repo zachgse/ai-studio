@@ -217,18 +217,32 @@ textarea.mono{width:100%;border:2px solid var(--line);border-radius:10px;padding
 
 /* ---------- phase 4: Weeblet ---------- */
 .wb svg *{transform-box:view-box}
-.stage{display:flex;align-items:center;gap:var(--s3);height:120px;padding:4px var(--s3);border-bottom:2px solid var(--line);background:linear-gradient(light-dark(#f4fbff,#151b4e),var(--card));position:relative;flex:none}
-.wb-svg{height:112px;width:auto;overflow:hidden}
+.stage{--rh:112px;--rw:calc(var(--rh) * 204 / 142);--pad:var(--s3);--p:0;height:150px;border-bottom:2px solid var(--line);background:linear-gradient(light-dark(#f4fbff,#151b4e),var(--card));position:relative;flex:none;overflow:hidden}
+.wb-track{position:absolute;left:0;right:0;bottom:4px;height:var(--rh)}
+.wb-runner{position:absolute;bottom:0;left:calc(var(--pad) + (100% - var(--rw) - 2 * var(--pad)) * var(--p));width:var(--rw);height:var(--rh);transition:left .5s linear}
+.wb[data-pose=done] .wb-runner,.wb[data-pose=done] .wb-bubble{transition-duration:1s;transition-timing-function:ease-out}
+.wb[data-pose=idle] .wb-runner,.wb[data-pose=idle] .wb-bubble{transition-duration:1.6s;transition-timing-function:ease-in-out}
+.wb-svg{height:100%;width:100%;overflow:hidden}
+.wb[data-back] .wb-hero{transform:scaleX(-1)}
+.wb-hero{transform-origin:58px 130px}
+.wb-name{pointer-events:none}
 .wb-label{position:absolute;right:var(--s3);bottom:6px;font-size:12px;font-weight:800;color:var(--soft)}
-.wb-bubble{align-self:flex-start;margin-top:14px;max-width:min(320px,60%);background:var(--card);border:2px solid var(--line);border-radius:14px 14px 14px 4px;padding:3px 12px;font-weight:800;font-size:13px;box-shadow:var(--shadow-s);font-family:var(--mono);font-variant-ligatures:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wb-bubble{position:absolute;top:8px;z-index:1;left:calc(var(--pad) + (100% - 2 * var(--pad)) * var(--p));transform:translateX(calc(var(--p) * -100%));transition:left .5s linear;max-width:min(320px,60%);background:var(--card);border:2px solid var(--line);border-radius:14px 14px 14px 4px;padding:3px 12px;font-weight:800;font-size:13px;box-shadow:var(--shadow-s);font-family:var(--mono);font-variant-ligatures:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wb-bubble.waiting{background:var(--sun);color:#1b1d3a;font-family:var(--disp);font-size:20px;padding:0 14px}
 .wb-bubble.error{background:var(--danger);color:#1b1d3a}
 .wb-bubble.done{background:var(--ok);color:#1b1d3a}
 .wb-bubble.thinking{letter-spacing:2px}
 
-.wb-body,.wb-arm,.wb-blade{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.wb-body,.wb-arm,.wb-arm2,.wb-blade,.wb-blade2{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
 .wb-arm{transform-origin:84px 88px}
 .wb-blade{transform:translate(90px,110px) rotate(115deg)}
+.wb-arm2{transform-origin:33px 88px}
+.wb-blade2{transform:translate(25px,116px) rotate(100deg)}
+.wb-iceblade .wb-glow{filter:drop-shadow(0 0 2px #7fd8ff)}
+.wb-foe{opacity:0;transform:scale(.3);transform-origin:160px 130px;pointer-events:none}
+.wb-foe-body{transform-origin:160px 130px}
+.wb-burst{opacity:0;transform-origin:160px 108px}
+.wb-hitfx,.wb-icefx{opacity:0}
 .wb-sheath{transition:opacity .2s}
 .wb-swoosh,.wb-sparks,.wb-sparkle,.wb-frown{opacity:0}
 .wb-glow{opacity:.85}
@@ -265,13 +279,46 @@ textarea.mono{width:100%;border:2px solid var(--line);border-radius:10px;padding
 .wb[data-pose=error] .wb-frown{opacity:1}
 
 .wb:is([data-pose=reading],[data-pose=editing],[data-pose=running],[data-pose=waiting],[data-pose=error]) .wb-sheath{opacity:0}
+.wb[data-pose=reading] .wb-arm2{transform:rotate(60deg)}
+.wb[data-pose=reading] .wb-blade2{transform:translate(4.8px,95.1px) rotate(-15deg)}
+.wb[data-pose=editing] .wb-arm2{transform:rotate(70deg)}
+.wb[data-pose=editing] .wb-blade2{animation:wb-slash2 .9s cubic-bezier(.6,0,.3,1) -.45s infinite}
+.wb[data-pose=running] .wb-arm2{transform:rotate(40deg)}
+.wb[data-pose=running] .wb-blade2{transform:translate(8.9px,104.3px) rotate(-180deg)}
+.wb[data-pose=waiting] .wb-arm2{transform:rotate(70deg)}
+.wb[data-pose=waiting] .wb-blade2{transform:translate(4px,90px) rotate(-25deg)}
+.wb[data-pose=error] .wb-arm2{transform:rotate(20deg)}
+.wb[data-pose=error] .wb-blade2{transform:translate(15.9px,111.6px) rotate(-180deg)}
+
+/* while working: he walks forward, slashing at monsters that spawn in front of him (3s loop each) */
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-body{animation:wb-bob .5s ease-in-out infinite}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-foe{animation:wb-life 3s linear infinite}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-foe-body{animation:wb-foe-hit 3s linear infinite}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-hitfx{animation:wb-fx-a 3s linear infinite}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-icefx{animation:wb-fx-b 3s linear infinite}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-burst{animation:wb-burst 3s linear infinite}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-arm{transform:rotate(-70deg)}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-arm2{transform:rotate(-90deg)}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-blade{animation:wb-slash .75s cubic-bezier(.6,0,.3,1) infinite}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-blade2{animation:wb-slash2 .75s cubic-bezier(.6,0,.3,1) -.375s infinite}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-swoosh{animation:wb-swoosh .75s ease-out infinite}
+.wb:is([data-pose=thinking],[data-pose=reading],[data-pose=editing],[data-pose=running]) .wb-sheath{opacity:0}
 
 @keyframes wb-bob{50%{transform:translateY(-3px)}}
 @keyframes wb-ready{50%{transform:translateY(-2px) rotate(-1deg)}}
 @keyframes wb-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 @keyframes wb-pulse{50%{opacity:.15}}
 @keyframes wb-scan{25%{transform:translateX(-1.6px)}75%{transform:translateX(1.6px)}}
-@keyframes wb-slash{0%{transform:translate(106.7px,90px) rotate(10deg)}45%,60%{transform:translate(106.7px,90px) rotate(150deg)}100%{transform:translate(106.7px,90px) rotate(10deg)}}
+@keyframes wb-slash{0%{transform:translate(106.7px,90px) rotate(-15deg)}45%,60%{transform:translate(106.7px,90px) rotate(105deg)}100%{transform:translate(106.7px,90px) rotate(-15deg)}}
+@keyframes wb-slash2{0%{transform:translate(61px,96px) rotate(150deg)}45%,60%{transform:translate(61px,96px) rotate(60deg)}100%{transform:translate(61px,96px) rotate(150deg)}}
+@keyframes wb-life{
+0%{opacity:0;transform:translateX(16px) scale(.3)}12%{opacity:1;transform:scale(1.1)}16%,66%{opacity:1;transform:none}68%{opacity:1;transform:scale(1.25)}76%,100%{opacity:0;transform:translateY(8px) scale(.2) rotate(30deg)}}
+@keyframes wb-foe-hit{
+0%,34%{transform:none}36%{transform:translateX(8px) scale(.9,1.08);filter:brightness(1.7)}40%{transform:translateX(-2px)}
+52%{transform:translateX(8px) scale(.9,1.08);filter:brightness(1.7)}56%{transform:translateX(-2px)}60%,100%{transform:none;filter:none}}
+@keyframes wb-fx-a{0%,34%{opacity:0}36%{opacity:.95}44%,50%{opacity:0}52%{opacity:.95}60%,100%{opacity:0}}
+@keyframes wb-fx-b{0%,43%{opacity:0}45%{opacity:.95}52%,100%{opacity:0}}
+@keyframes wb-burst{0%,66%{opacity:0;transform:scale(.4)}68%{opacity:1;transform:scale(1)}78%,100%{opacity:0;transform:scale(1.7)}}
 @keyframes wb-swoosh{0%,30%{opacity:0}45%{opacity:.9}80%,100%{opacity:0}}
 @keyframes wb-spark{0%{opacity:1}100%{opacity:.2}}
 @keyframes wb-sparkle{0%{opacity:0;transform:scale(.6)}40%{opacity:1;transform:scale(1)}100%{opacity:0}}
@@ -287,7 +334,7 @@ textarea.mono{width:100%;border:2px solid var(--line);border-radius:10px;padding
 .wb.mini[data-pose=error] .wb-smile{opacity:0}.wb.mini[data-pose=error] .wb-frown{opacity:1}
 .msgrow{display:flex;gap:8px;align-items:flex-start;max-width:min(860px,96%)}
 .msgrow .msg{max-width:none;flex:1}
-@media(max-width:900px){.stage{height:96px}.wb-svg{height:88px}}
+@media(max-width:900px){.stage{--rh:88px;height:126px}}
 
 @media (prefers-reduced-motion: reduce){
   .wb *,.wb{animation:none !important;transition:none !important}

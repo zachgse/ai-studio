@@ -50,14 +50,14 @@ Neo-brutalist anime style, carried over from ai-agency: thick ink borders, hard 
 | PermissionModal | tool + target in mono, then Allow once / Allow for this session / Deny + note |
 | QuestionModal | ported from ai-agency |
 | PlanCard | sun header "Plan", markdown body, Approve and build (pink) / Revise |
-| Mode switch | 3-segment control: Ask · Auto-edit · Plan |
+| Mode switch | 3-segment control: Ask · Auto · Plan |
 | Meter | ported from ai-agency `.meter` (green → sun at 70% → pink at 90%) |
 | Diff | mono, `+` lines green tint, `-` lines danger tint, file header sticky |
 | Docs editor | textarea on the left, preview on the right (stacked in the side pane), unsaved dot on the tab |
 
 ## Weeblet (the agent)
 An **original** anime swordsman. It is not based on any existing character.
-- **Look:** chibi proportions, like ai-agency's SVG characters. Dark indigo hair, messy, with one pink streak, and a small sun-yellow star hairclip. A long deep-indigo coat with sun-yellow trim and a short pink scarf. One curved, single-edged blade with a sun-yellow guard and a pink glow line along the edge, worn on the hip.
+- **Look:** chibi proportions, like ai-agency's SVG characters. Dark indigo hair, messy, with one pink streak, and a small sun-yellow star hairclip. A long deep-indigo coat with sun-yellow trim and a short pink scarf. One curved, single-edged blade with a sun-yellow guard and a pink glow line along the edge, worn on the hip. A second, **ice-blue** blade (ice guard and glow) is held in the left hand and moves with the same poses (slashes alternate with the pink one). A "Weeblet" name tag sits above his head. While working (thinking, reading, editing, running) the whole stage is a progress bar: he walks from left to right (creeping toward about 92%, since a run has no known length), slashing forward with both blades at a horned ghost-slime that spawns in front of him every 3 s (pink X and ice shards, then a burst). On "done" he reaches the right end; when it goes idle he walks back to the start. Waiting and error hold his position. All four working poses share this; they differ in the bubble, eye scan and sparks.
 - **SVG:** `components/Weeblet.tsx`, one inline SVG with named groups (`#body #eyes #mouth #blade #glow #fx`), animated with CSS classes. No image files.
 - **States** (driven by the thread's events):
 
@@ -72,4 +72,4 @@ An **original** anime swordsman. It is not based on any existing character.
 | done / error | result ok / error | sheathes with a sparkle / kneels, danger bubble |
 
 - **Mini avatar** (32px head only) in the header and on messages. It mirrors the state with a coloured ring: sun while working, pink when waiting, green when done, danger on error.
-- **Build notes:** `components/Weeblet.tsx`, viewBox 150×140. The pose is `data-pose` on `.wb`; CSS moves the right arm (`.wb-arm`, around the shoulder) and the blade (`.wb-blade`, origin = the gripping hand) and toggles the sheath, glow, swoosh, sparks and sparkles. "done" and "error" show for 4 s after a run, then idle. Reduced motion: no animation, the state label gets a sun pill.
+- **Build notes:** `components/Weeblet.tsx`, viewBox -14 -2 204 142 (hero, name tag and the monster in front; `.wb-runner` is moved along the stage by `--p`, set from `useProgress`). The pose is `data-pose` on `.wb`; CSS moves the right arm (`.wb-arm`, around the shoulder) and the blade (`.wb-blade`, origin = the gripping hand) and toggles the sheath, glow, swoosh, sparks and sparkles. "done" and "error" show for 4 s after a run, then idle. Reduced motion: no animation, the state label gets a sun pill.

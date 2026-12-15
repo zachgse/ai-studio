@@ -20,7 +20,7 @@ const FOLDER = /^[a-z0-9][a-z0-9._-]{0,63}$/i;
 /**
  * POST { name, folder, location?, docs, mode: 'quick' | 'detailed', brief, notes?, stack? }
  * Creates the folder in `location` (default: the projects root), runs git init, registers the project and starts
- * the drafting thread (Auto-accept edits: it only writes the docs, inside the new folder).
+ * the drafting thread (Auto mode: it only writes the docs, inside the new folder).
  */
 export async function POST(req: Request) {
   const bad = checkRequest(req);

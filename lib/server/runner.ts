@@ -248,8 +248,12 @@ function makeCanUseTool(run: Run, ctx: GuardContext): CanUseTool {
       return { behavior: 'allow', updatedInput: input };
     }
 
+    // Auto mode runs like the CLI in the editor: whatever the guard finds safe (commands, edits, subagents)
+    // just runs. Risky calls have a verdict and still ask below; secrets were denied above.
+    if (!verdict && run.mode === 'acceptEdits') return { behavior: 'allow', updatedInput: input };
+
     // The CLI asks about everything outside the project. Reading a global skill never needs a prompt;
-    // in Auto-accept edits, library entries are edits like any other.
+    // in Auto mode, library entries are edits like any other.
     if (!verdict) {
       const file = path.resolve(ctx.projectDir, String(input.file_path ?? input.path ?? ''));
       const reads = (tool === 'Read' || tool === 'Glob' || tool === 'Grep') && within(file, SKILLS.dir);

@@ -34,7 +34,7 @@ Read only the docs a task needs.
 
 ## Safety and quality
 - Weeblet must behave like the CLI. Don't add prompts, options or tool limits to `query()` that change how it works; rules about behavior belong in the user's `CLAUDE.md` files, which both read. The only intended difference is the guard below.
-- Every tool call goes through `lib/guard.ts` before `canUseTool` asks the user. Secrets (`.env*`, keys, credentials) are always denied. Anything else risky always asks, in every mode: writes outside the project, reads outside the projects root, git history, publishing, global installs, other global skills. The two library skills (`ui-snippets`, `dev-playbooks`) follow the mode. Subagents go through the same guard.
+- Every tool call goes through `lib/guard.ts` before `canUseTool` asks the user. In Auto mode (default for new projects) calls the guard has no verdict on run without asking, commands included, like the CLI in the editor. Secrets (`.env*`, keys, credentials) are always denied. Anything else risky always asks, in every mode: writes outside the project, reads outside the projects root, git history, publishing, global installs, other global skills. The two library skills (`ui-snippets`, `dev-playbooks`) follow the mode. Subagents go through the same guard.
 - The server binds 127.0.0.1 only. `proxy.ts` refuses any request whose Host is not loopback (DNS rebinding). API routes also check same-origin and the JSON content type, plus `STUDIO_TOKEN` when it is set. If a route's body limit goes up, keep `proxyClientMaxBodySize` above it.
 - Never commit to a user's project unless the user clicked Commit or asked for it.
 - `npx tsc --noEmit` and `npm test` must pass before a task is ticked. UI tasks also need a browser check.

@@ -27,7 +27,7 @@ test('changes list, diff, commit', async ({ page }) => {
   await expect(page.locator('.gitbar')).toContainText('No changes');
 
   // A run that writes a file: the list refreshes when the run's result arrives.
-  await page.getByRole('radio', { name: 'Auto-edit' }).click();
+  await page.getByRole('radio', { name: 'Auto' }).click();
   await page.getByLabel('Model').selectOption('haiku');
   await page.getByLabel('Effort').selectOption('low');
   const box = page.getByLabel('Message', { exact: true });

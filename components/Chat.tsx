@@ -28,7 +28,7 @@ type Props = {
 
 const MODES: { id: PermissionMode; label: string }[] = [
   { id: 'default', label: 'Ask' },
-  { id: 'acceptEdits', label: 'Auto-edit' },
+  { id: 'acceptEdits', label: 'Auto' },
   { id: 'plan', label: 'Plan' },
 ];
 const MODELS = [

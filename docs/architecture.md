@@ -125,14 +125,14 @@ query({ prompt, options: {
 | D7 | Docs read on demand through CLAUDE.md's index | Lower cost per turn, same as Claude Code |
 | D8 | Guard before the permission modal. It refuses only secrets; other risky calls are forced to the modal in every mode, without "Allow for this session" | Matches what the CLI lets the user approve, while nothing leaves the project unseen |
 | D9 | SSE instead of WebSocket | One-way stream; actions use POST; works in Next route handlers |
-| D10 | The guard runs in a PreToolUse hook and again in canUseTool | The CLI auto-allows some calls (reads inside cwd, edits in Auto-edit) without calling canUseTool; the hook sees every call |
+| D10 | The guard runs in a PreToolUse hook and again in canUseTool | The CLI auto-allows some calls (reads inside cwd, edits in Auto mode) without calling canUseTool; the hook sees every call |
 | D11 | The plan card reads the CLI's plan file (`~/.claude/plans/*.md`); the guard allows `.md` writes there | In this CLI version ExitPlanMode's input carries no plan text |
 | D12 | A run ends after its result when nothing is queued and no background subagent or command is running; the next message resumes the session. While background work goes on, the chat names it and Stop ends it | No idle CLI processes per thread |
 | D13 | The plan card is shown in the ask modal, not inline in the chat | One place for everything Weeblet waits on |
 | D14 | A freshly connected page gets the events of every request still waiting (`openAskEvents`) | A reload or a new tab must still show the modal, or the run hangs |
 | D15 | Thread state loads with the history; a live `state` event wins over it | Otherwise loading history reset an interrupted thread to idle |
 | D16 | `STUDIO_DATA_DIR` overrides `data/` | The end-to-end tests use their own registry |
-| D17 | Drafting runs in Auto-accept edits for that run only (`send(..., { mode })`); the project keeps its own mode | Drafting writes only doc files inside the new folder; asking per file adds nothing |
+| D17 | Drafting runs in Auto mode for that run only (`send(..., { mode })`); the project keeps its own mode | Drafting writes only doc files inside the new folder; asking per file adds nothing |
 | D18 | Approving continues the drafting thread with a fixed build message | The thread already holds the context of the drafts |
 | D19 | Messages the server writes (wizard, import, approve) are published as user messages | Otherwise the chat hides what Weeblet was asked |
 | D21 | Docs and Changes are tabs of one side pane; both stay mounted | The change count stays live while Docs is shown |
@@ -144,6 +144,7 @@ query({ prompt, options: {
 | D27 | `proxy.ts` refuses (421) every request whose Host header is not 127.0.0.1, localhost or [::1], pages and API alike; `proxyClientMaxBodySize` is 40 MB | DNS rebinding makes an attacker's page same-origin, so the Origin check alone let it drive the agent. The browser still sends the attacker's name as Host. The proxy buffers bodies and silently truncates past its limit, which must stay above the send route's image limit |
 | D28 | New projects can go in any local folder except system folders, `~/.claude`, `~/.ssh`, generated folders and this app; links are resolved first. An existing folder is used only when empty. Network paths are refused before any disk access, and listing folders is a POST | The user keeps projects in several places. Opening a network path can send the Windows login to another machine, and a GET could be triggered by another site |
 | D29 | Templates come from a boilerplate folder the user owns, read at draft time | One place to edit; a change applies to the next project with no copy step |
+| D33 | Auto mode (`acceptEdits`, the default for new projects) auto-allows in `canUseTool` every call the guard has no verdict on, shell commands included; Ask mode prompts for what the CLI would ask about | The CLI in the editor runs commands without prompts. The guard still denies secrets and asks for risky calls in every mode, so Auto only skips the routine prompts |
 | D30 | Weeblet can read all of `~/.claude/skills`, and save Markdown in the library skills `ui-snippets` and `dev-playbooks` (auto-allowed only in Auto-accept edits). Any other skill, or a library `SKILL.md` edit that adds hooks, tool grants or inline commands, always asks. The rest of `~/.claude` and shell commands there ask, except the CLI's own folder for the project (memory, large outputs), which follows the CLI's rules | Work is reused across projects. Skills are instructions every project follows, so changing one is a bigger step than changing a project file |
 | D31 | The sidebar lists every folder in the projects root; there is no Add button. The list request registers new folders, and runs again on window focus | Nothing to set up: pick a folder and type, as with `claude` in a terminal. An entry is still needed for the mode, model, pins and threads |
 | D20 | Registry writes retry the rename on EPERM/EBUSY/EACCES, and every registry write in `send()` happens before the run starts | Windows refuses a rename while another request reads the file; a failed write must never leave a run going |
@@ -165,4 +166,4 @@ query({ prompt, options: {
 | Commit fails when git has no user.name/user.email | The commit box shows git's own error; set the identity once with `git config --global` |
 | Usage meters use the SDK's experimental usage call | If it changes or fails, the header shows "Plan limits unavailable"; nothing else depends on it |
 | Images sent in a message are not shown again after a reload (history shows the text only) | The model still has them in the session |
-| During drafting the mode switch shows the project's mode, not the run's Auto-edit override | Cosmetic; the review banner says drafting is running |
+| During drafting the mode switch shows the project's mode, not the run's Auto override | Cosmetic; the review banner says drafting is running |

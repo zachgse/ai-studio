@@ -106,7 +106,7 @@ function newProject(dir: string, name?: string, docs?: Project['docs']): Project
     dir,
     createdAt: new Date().toISOString(),
     docs: docs ?? ['claude', 'requirements'],
-    mode: 'default',
+    mode: 'acceptEdits',
     pinnedSkills: [],
     pinnedDocs: [],
     threads: {},

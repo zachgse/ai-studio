@@ -40,7 +40,7 @@ const SHELLS = new Set(['Bash', 'PowerShell', 'Monitor']);
 const SECRET_COMMAND =
   /\.env\b|\bid_(rsa|ed25519|ecdsa)\b|\.(pem|p12|pfx)\b|\.npmrc\b|\.netrc\b|credentials|\b(printenv|env)\s*($|[|;&>])|\bGet-ChildItem\s+env:|\bgci\s+env:|\bset\s*($|[|;&>])/i;
 
-// Allowed, but you always confirm them, even in Auto-accept edits. A pattern list can't make a shell safe;
+// Allowed, but you always confirm them, even in Auto mode. A pattern list can't make a shell safe;
 // it catches the common ways to cause damage outside the change.
 const ALWAYS_ASK: [RegExp, string][] = [
   [/\bgit\s+(push|reset\s+--hard|clean|rebase|filter-branch|gc|reflog\s+expire|remote|config)\b/i, 'Publishes, rewrites git history or changes git config.'],
