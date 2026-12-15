@@ -29,8 +29,8 @@ export default function Wizard({ projectsRoot, onClose, onCreated }: Props) {
   const [mode, setMode] = useState<'quick' | 'detailed'>('quick');
   const [brief, setBrief] = useState('');
   const [notes, setNotes] = useState<Partial<Record<DocKey, string>>>({});
-  const [model, setModel] = useState('');
-  const [effort, setEffort] = useState('high');
+  const [model, setModel] = useState('sonnet');
+  const [effort, setEffort] = useState('medium');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -153,7 +153,6 @@ export default function Wizard({ projectsRoot, onClose, onCreated }: Props) {
           <label>
             Model
             <select value={model} onChange={(e) => setModel(e.target.value)}>
-              <option value="">Default model</option>
               <option value="opus">Opus</option>
               <option value="sonnet">Sonnet</option>
               <option value="haiku">Haiku</option>

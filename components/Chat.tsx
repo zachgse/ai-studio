@@ -32,7 +32,6 @@ const MODES: { id: PermissionMode; label: string }[] = [
   { id: 'plan', label: 'Plan' },
 ];
 const MODELS = [
-  { id: '', label: 'Default model' },
   { id: 'opus', label: 'Opus' },
   { id: 'sonnet', label: 'Sonnet' },
   { id: 'haiku', label: 'Haiku' },
@@ -174,14 +173,14 @@ export default function Chat({ project, threadId, view, mode, onSend, onProjectC
             </button>
           ))}
         </div>
-        <select aria-label="Model" value={project.model ?? ''} onChange={(e) => patch({ model: e.target.value || null })}>
+        <select aria-label="Model" value={project.model || 'sonnet'} onChange={(e) => patch({ model: e.target.value })}>
           {MODELS.map((m) => (
             <option key={m.id} value={m.id}>
               {m.label}
             </option>
           ))}
         </select>
-        <select aria-label="Effort" value={project.effort ?? 'high'} onChange={(e) => patch({ effort: e.target.value })}>
+        <select aria-label="Effort" value={project.effort ?? 'medium'} onChange={(e) => patch({ effort: e.target.value })}>
           {EFFORTS.map((e) => (
             <option key={e} value={e}>
               {e} effort
