@@ -96,11 +96,11 @@ function Foe() {
 
 function Figure() {
   return (
-    <svg viewBox="-14 -2 204 142" className="wb-svg" aria-hidden="true">
+    <svg viewBox="-14 -16 204 156" className="wb-svg" aria-hidden="true">
       <Foe />
       <g className="wb-name">
-        <rect x="26" y="-1" width="64" height="16" rx="8" fill={SUN} stroke={INK} strokeWidth="1.6" />
-        <text x="58" y="11" textAnchor="middle" fontSize="11.5" fontWeight="800" fill={INK} style={{ fontFamily: 'var(--disp)' }}>Weeblet</text>
+        <rect x="6" y="-15" width="104" height="24" rx="12" fill={SUN} stroke={INK} strokeWidth="2" />
+        <text x="58" y="3" textAnchor="middle" fontSize="18" fontWeight="800" fill={INK} style={{ fontFamily: 'var(--disp)' }}>Weeblet</text>
       </g>
       <g className="wb-hero">
       <ellipse cx="60" cy="132" rx="36" ry="5" fill={INK} opacity=".15" />

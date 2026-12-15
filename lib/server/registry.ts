@@ -14,7 +14,7 @@ const DATA = process.env.STUDIO_DATA_DIR ? path.resolve(process.env.STUDIO_DATA_
 const PROJECTS_FILE = path.join(DATA, 'projects.json');
 const SETTINGS_FILE = path.join(DATA, 'settings.json');
 
-type ProjectsFile = { version: 1; projects: Project[] };
+type ProjectsFile = { version: 1; /** Set once every project was moved to Auto (the default since Phase 5). */ autoDefault?: true; projects: Project[] };
 
 const g = globalThis as typeof globalThis & { __studioWrite?: Promise<unknown> };
 
@@ -73,6 +73,11 @@ export function saveSettings(patch: Partial<Omit<Settings, 'version'>>): Promise
 async function load(): Promise<ProjectsFile> {
   const file = await readJson<ProjectsFile>(PROJECTS_FILE, { version: 1, projects: [] });
   if (file.version !== 1) throw new Error(`data/projects.json has unknown version ${String(file.version)}`);
+  // One-time: projects saved before Auto became the default still said "default" and asked for everything.
+  if (!file.autoDefault) {
+    for (const p of file.projects) if (p.mode === 'default') p.mode = 'acceptEdits';
+    file.autoDefault = true;
+  }
   return file;
 }
 
@@ -136,7 +141,7 @@ export function syncProjects(): Promise<Project[]> {
     }
     if (changed) await writeJson(PROJECTS_FILE, file);
     return file.projects
-      .filter((p) => !p.found || here.has(p))
+      .filter((p) => !p.quick && (!p.found || here.has(p)))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
   });
 }
@@ -152,6 +157,22 @@ export function addProject(input: { dir: string; name?: string; docs?: Project['
     const project = newProject(dir, input.name, input.docs);
     file.projects.push(project);
     await writeJson(PROJECTS_FILE, file);
+    return project;
+  });
+}
+
+/** The scratch project for quick threads: a folder in data/quick, created on first use. */
+export function getQuickProject(): Promise<Project> {
+  return serial(async () => {
+    const file = await load();
+    const dir = path.join(DATA, 'quick');
+    await fs.mkdir(dir, { recursive: true });
+    let project = file.projects.find((p) => p.quick);
+    if (!project) {
+      project = { ...newProject(dir, 'Quick thread', []), quick: true };
+      file.projects.push(project);
+      await writeJson(PROJECTS_FILE, file);
+    }
     return project;
   });
 }

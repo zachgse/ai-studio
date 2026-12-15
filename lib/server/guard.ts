@@ -84,14 +84,39 @@ function checkSkillWrite(ctx: GuardContext, abs: string, input: ToolInput): Guar
   return null;
 }
 
+/** Commands that only read: searching and listing never needs a prompt, in any mode (the CLI allows them too). */
+const READ_ONLY = new Set([
+  'grep', 'egrep', 'fgrep', 'rg', 'ls', 'dir', 'cat', 'head', 'tail', 'wc', 'pwd', 'echo', 'tree', 'sort', 'uniq', 'cut', 'stat', 'file', 'which', 'where', 'type', 'basename', 'dirname', 'realpath', 'du', 'diff', 'jq',
+  'get-content', 'get-childitem', 'select-string', 'get-location', 'test-path', 'measure-object', 'select-object', 'where-object', 'sort-object', 'format-table', 'resolve-path',
+]);
+const GIT_READ = /^git\s+(-C\s+\S+\s+)?(status|log|diff|show|ls-files|grep|rev-parse|blame|describe|shortlog)\b/i;
+
+/** True when every part of the command only reads. Redirects, substitutions and `find -exec/-delete` are never read-only. */
+export function isReadOnly(cmd: string): boolean {
+  const c = cmd.replace(/\d?>\s*&\d|\d?>\s*\/dev\/null|\d?>\s*\$null/g, '').trim();
+  if (!c || /[>`\n]|\$\(|<\(/.test(c)) return false;
+  return c.split(/&&|\|\||;|\|/).every((part) => {
+    const seg = part.trim();
+    if (!seg) return false;
+    if (GIT_READ.test(seg)) return !/\s--(output|ext-diff|exec-path)\b/.test(seg);
+    const first = seg.split(/\s+/)[0].replace(/^.*[\\/]/, '').toLowerCase();
+    if (first === 'find') return !/\s-(exec|execdir|delete|ok|fprint\w*|fls)\b/.test(seg);
+    return READ_ONLY.has(first);
+  });
+}
+
 export function checkCommand(ctx: GuardContext, cmd: string): GuardVerdict {
   if (SECRET_COMMAND.test(cmd)) return { kind: 'deny', reason: 'Secrets and environment dumps are off-limits.' };
   for (const [re, why] of ALWAYS_ASK) if (re.test(cmd)) return { kind: 'ask', reason: why };
   if (/(^|[\s"'\\/=])\.\.([\\/]|$|\s)/.test(cmd)) return { kind: 'ask', reason: 'Reaches outside the project folder ("..").' };
+  const readOnly = isReadOnly(cmd);
   const home = ctx.home ?? process.env.USERPROFILE ?? process.env.HOME ?? '~';
   for (const [, p] of cmd.matchAll(ABS_PATH)) {
     const abs = path.resolve(p.replace(/^\/([a-z])\//i, '$1:/').replace(/^~/, home));
-    if (!within(abs, ctx.projectDir)) return { kind: 'ask', reason: `Touches a path outside the project folder: ${abs}` };
+    if (within(abs, ctx.projectDir)) continue;
+    // Reading is as free as the Read tool: anywhere in the projects root.
+    if (readOnly && within(abs, ctx.readRoot)) continue;
+    return { kind: 'ask', reason: `Touches a path outside the project folder: ${abs}` };
   }
   return null;
 }

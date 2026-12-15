@@ -6,7 +6,7 @@ import { query, type CanUseTool, type HookCallback, type Query, type SDKMessage,
 import type { PermissionMode, Question, RunState } from '@/lib/events';
 import type { Project } from '@/lib/types';
 import { publish } from './bus';
-import { checkTool, inLibrary, within, type GuardContext } from './guard';
+import { checkTool, inLibrary, isReadOnly, within, type GuardContext } from './guard';
 import { closeThreadAsks, waitFor, type PermissionAnswer, type PlanAnswer, type QuestionAnswer } from './pending';
 import { findThread, getSettings, newThreadMeta, updateProject } from './registry';
 import { resultText } from './sessions';
@@ -250,6 +250,8 @@ function makeCanUseTool(run: Run, ctx: GuardContext): CanUseTool {
 
     // Auto mode runs like the CLI in the editor: whatever the guard finds safe (commands, edits, subagents)
     // just runs. Risky calls have a verdict and still ask below; secrets were denied above.
+    // Searching and listing commands (grep, ls, cat, git status...) never ask, in any mode, like the CLI.
+    if (!verdict && typeof input.command === 'string' && isReadOnly(input.command)) return { behavior: 'allow', updatedInput: input };
     if (!verdict && run.mode === 'acceptEdits') return { behavior: 'allow', updatedInput: input };
 
     // The CLI asks about everything outside the project. Reading a global skill never needs a prompt;

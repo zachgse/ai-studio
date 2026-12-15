@@ -23,6 +23,8 @@ export type Project = {
   createdAt: string;
   /** A folder directly in the projects folder: listed for as long as it is there, so it can't be removed from the list. */
   found?: true;
+  /** The hidden scratch project behind Quick thread: no docs, not listed with the projects. */
+  quick?: true;
   docs: DocKey[];
   mode: PermissionMode;
   model?: string;

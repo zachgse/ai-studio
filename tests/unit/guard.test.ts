@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import path from 'node:path';
-import { checkTool, within } from '@/lib/server/guard';
+import { checkTool, isReadOnly, within } from '@/lib/server/guard';
 
 const root = path.resolve('/work/Projects');
 const dir = path.join(root, 'demo');
@@ -58,7 +58,7 @@ describe('checkTool', () => {
     expect(kind('Bash', { command: 'git push && cat .env' })).toBe('deny');
     expect(kind('PowerShell', { command: 'Get-Content .env' })).toBe('deny');
     expect(kind('PowerShell', { command: 'git push' })).toBe('ask');
-    expect(kind('Bash', { command: `ls ${path.join(root, 'other')}` })).toBe('ask');
+    expect(kind('Bash', { command: `ls ${path.resolve('/etc')}` })).toBe('ask');
     expect(kind('Bash', { command: `ls ${path.join(dir, 'src')}` })).toBe('ok');
   });
 
@@ -113,5 +113,18 @@ describe('checkTool', () => {
   it('leaves free and MCP tools to the mode', () => {
     expect(kind('TodoWrite')).toBe('ok');
     expect(kind('mcp__x__y')).toBe('ok');
+  });
+});
+
+describe('read-only commands', () => {
+  it('recognises searches and listings, not writes', () => {
+    for (const c of ['grep -rn foo src', 'rg foo | head -20', 'ls -la 2>&1', 'git status && git log --oneline', 'find . -name "*.ts" | wc -l', 'Get-ChildItem | Select-String x']) expect(isReadOnly(c)).toBe(true);
+    for (const c of ['grep foo > out.txt', 'find . -delete', 'find . -exec rm {} ;', 'cat $(whoami)', 'npm test', 'grep x; rm y', '']) expect(isReadOnly(c)).toBe(false);
+  });
+  it('may read the projects root, but not elsewhere', () => {
+    expect(kind('Bash', { command: `grep -rn x ${path.join(root, 'other')}` })).toBe('ok');
+    expect(kind('Bash', { command: `rm ${path.join(root, 'other/a')}` })).toBe('ask');
+    expect(kind('Bash', { command: 'grep -rn x ../other' })).toBe('ask');
+    expect(kind('Bash', { command: `grep -rn x ${path.resolve('/etc')}` })).toBe('ask');
   });
 });

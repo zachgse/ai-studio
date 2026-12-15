@@ -33,7 +33,7 @@ code,pre,kbd,.mono,textarea.mono{font-family:var(--mono);font-size:13px;font-var
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- shell ---------- */
-.shell{height:100vh;display:grid;grid-template-columns:260px minmax(0,1fr) minmax(320px,420px);grid-template-rows:auto minmax(0,1fr);gap:var(--s3);padding:0 var(--s3) var(--s3)}
+.shell{height:100vh;height:100dvh;display:grid;grid-template-columns:260px minmax(0,1fr) minmax(320px,420px);grid-template-rows:auto minmax(0,1fr);gap:var(--s3);padding:0 var(--s3) var(--s3)}
 .top{grid-column:1/-1;display:flex;align-items:center;gap:var(--s4);padding:var(--s2) var(--s3);margin:0 calc(var(--s3) * -1);background:var(--sky);border-bottom:var(--bw) solid var(--line);color:#fff}
 .logo{font-size:28px;color:#fff;-webkit-text-stroke:2px var(--line);paint-order:stroke fill;text-shadow:3px 3px 0 var(--line)}
 .live{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;background:var(--line);color:#fff;padding:3px 12px;border-radius:99px}
@@ -178,7 +178,6 @@ textarea.mono{width:100%;border:2px solid var(--line);border-radius:10px;padding
 .docfoot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s2);border-top:2px solid var(--line)}
 .composer .chips{margin-bottom:-2px}
 @media(max-width:1180px){.shell{grid-template-columns:220px minmax(0,1fr) minmax(300px,340px);gap:var(--s2)}}
-@media(max-width:900px){.shell{grid-template-columns:1fr;height:auto;min-height:100vh}.main{min-height:70vh}.side{max-height:80vh}}
 .modal select{border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg);font-weight:700}
 .top .btn{color:var(--ink)}
 
@@ -374,3 +373,69 @@ textarea.mono{width:100%;border:2px solid var(--line);border-radius:10px;padding
 .msg.user .thumbs{justify-content:flex-end;margin-top:4px}
 .acwrap textarea{width:100%;display:block}
 .ph .btn:not(.primary):not(.ok):not(.danger){color:var(--ink)}
+
+/* ---------- collapsible panels, quick thread, small screens ---------- */
+.shell.nav-closed{grid-template-columns:minmax(0,1fr) minmax(320px,420px)}
+.shell.side-closed{grid-template-columns:260px minmax(0,1fr)}
+.shell.nav-closed.side-closed{grid-template-columns:minmax(0,1fr)}
+.shell.nav-closed .sidebar,.shell.side-closed .side{display:none}
+@media(max-width:1180px){
+  .shell.nav-closed{grid-template-columns:minmax(0,1fr) minmax(300px,340px)}
+  .shell.side-closed{grid-template-columns:220px minmax(0,1fr)}
+  .shell.nav-closed.side-closed{grid-template-columns:minmax(0,1fr)}
+}
+.panel-toggle{white-space:nowrap}
+.navtabs{flex-wrap:nowrap;gap:4px;padding:6px 8px 0;align-items:flex-end}
+.navtabs>button:not(.btn){font-family:var(--disp);font-size:17px;background:transparent;border:2px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;padding:2px 10px;cursor:pointer;color:#1b1d3a;white-space:nowrap}
+.navtabs>button.on{background:var(--card);color:var(--ink);border-color:var(--line);margin-bottom:-3px;padding-bottom:5px}
+.navtabs .btn{white-space:nowrap;margin-inline-start:auto;margin-bottom:4px}
+.navbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding-bottom:var(--s2)}
+.navbody>.hint{margin:var(--s2) var(--s3) 0;font-size:13px}
+.navbody .projects{overflow:auto;flex:0 1 auto;max-height:45%;min-height:84px}
+.current{flex:1 1 auto;min-height:0;overflow:auto;border-top:3px solid var(--line);margin:var(--s2) var(--s2) 0;padding-top:var(--s2)}
+.current h3{font-family:var(--disp);font-weight:400;font-size:18px;margin:0 0 2px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navbody>.newthread{margin-inline-start:var(--s3)}
+.navbody>.threads{margin-inline-start:var(--s3);margin-inline-end:var(--s2)}
+.threads li .tact{flex:none}
+@media(hover:none){.threads li:not(:hover) .tact{visibility:visible}}
+@media(max-width:900px){
+  .shell{display:flex;flex-direction:column;gap:var(--s2);padding:0 var(--s2) var(--s2)}
+  .top{flex:none;flex-wrap:wrap;gap:var(--s2);margin:0 calc(var(--s2) * -1);padding:6px var(--s2)}
+  .logo{font-size:17px;white-space:nowrap;flex:none;-webkit-text-stroke-width:1.5px;text-shadow:2px 2px 0 var(--line)}
+  .live:not(.on){display:none}
+  .top{flex-wrap:nowrap;gap:var(--s2)}
+  .top .usage{flex:1 1 0;min-width:0;width:auto;max-width:190px;margin-inline-start:auto;grid-template-columns:1fr;padding:2px 8px}
+  .top .usage+.settings-btn{margin-inline-start:0;flex:none}
+  .top .usage.hint{font-size:11px;line-height:1.2}
+  .top .usage.hint{display:block}
+  .meter small{display:none}.meter{grid-template-columns:42px minmax(24px,1fr) 32px;gap:5px;font-size:11px;line-height:1.2}
+  .live{font-size:0;padding:0;background:none}.live i{width:12px;height:12px}
+  .cost{margin-inline-start:0;font-size:12px;padding:0 8px}
+  .settings-btn{margin-inline-start:auto}
+  /* Panels slide over the chat as drawers, so opening one never moves the layout. */
+  .sidebar,.side{position:fixed;top:0;bottom:0;z-index:30;width:min(86vw,340px);max-height:none;margin:0;border-radius:0;overflow:auto}
+  .sidebar{left:0;border-left:0}
+  .side{right:0;border-right:0}
+  .shell .sidebar,.shell .side{display:none}
+  .shell.m-nav .sidebar,.shell.m-side .side{display:flex}
+  .shell.m-nav .edge-l{left:min(86vw,340px)}
+  .shell.m-side .edge-r{right:min(86vw,340px)}
+  .shell .edge{z-index:40}
+  .shell .scrim{display:block}
+  .main{flex:1;min-height:0}
+  .modal{max-width:100%}
+}
+@media(max-width:520px){
+  .top .wb.mini,.top .live{display:none}
+  .top .usage{max-width:none}
+  .top .cost{display:none}
+}
+
+/* edge handles: open and close the side panels from the screen edges */
+.settings-btn{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px}
+.edge{position:fixed;top:50%;z-index:20;transform:translateY(-50%);width:22px;height:64px;padding:0;font:800 22px/1 var(--disp);color:var(--ink);background:var(--sun);border:var(--bw) solid var(--line);cursor:pointer;box-shadow:var(--shadow-s)}
+.edge-l{left:0;border-left:0;border-radius:0 12px 12px 0}
+.edge-r{right:0;border-right:0;border-radius:12px 0 0 12px}
+.edge:hover{background:var(--pink);color:#fff}
+@media(max-width:900px){.edge{height:56px;opacity:.92}}
+.scrim{display:none;position:fixed;inset:0;z-index:25;background:rgba(27,29,58,.45)}
