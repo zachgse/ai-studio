@@ -68,7 +68,7 @@ export default function Sidebar(p: Props) {
                   + New thread
                 </button>
                 <ul className="threads">
-                  {p.threads.map((t) => (
+                  {p.threads.filter((t, i) => i < 3 || t.id === p.threadId).map((t) => (
                     <li key={t.id} className={t.id === p.threadId ? 'on' : ''}>
                       <button className="tname" onClick={() => p.onThread(t.id)}>
                         <span>{t.title}</span>
