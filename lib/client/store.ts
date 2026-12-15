@@ -8,11 +8,11 @@ export type ChatItem =
   | { kind: 'notice'; id: string; tone: 'ok' | 'error'; text: string };
 
 export type Ask =
-  | { kind: 'permission'; askId: string; threadId: string; tool: string; input: unknown; reason?: string }
+  | { kind: 'permission'; askId: string; threadId: string; tool: string; input: unknown; reason?: string; fromSubagent?: boolean }
   | { kind: 'question'; askId: string; threadId: string; questions: Question[] }
   | { kind: 'plan'; askId: string; threadId: string; plan: string };
 
-export type ThreadView = { items: ChatItem[]; loaded: boolean; state: RunState; costUsd: number; stateFromEvent?: boolean };
+export type ThreadView = { items: ChatItem[]; loaded: boolean; state: RunState; costUsd: number; stateFromEvent?: boolean; background?: string[] };
 
 export type StoreState = {
   threads: Record<string, ThreadView>;
@@ -66,7 +66,17 @@ export function reducer(s: StoreState, a: Action): StoreState {
 
   switch (ev.type) {
     case 'state':
-      return put({ state: ev.state, stateFromEvent: true });
+      return put({ state: ev.state, stateFromEvent: true, ...(ev.state === 'running' || ev.state === 'waiting' ? {} : { background: [] }) });
+    case 'background':
+      return put({ background: ev.tasks });
+    case 'subagent':
+      return put({
+        items: t.items.map((it) =>
+          it.kind === 'tool' && it.id === ev.toolId
+            ? { ...it, sub: { model: ev.model ?? it.sub?.model, steps: [...(it.sub?.steps ?? []), ...(ev.step ? [ev.step] : [])], done: ev.done ?? it.sub?.done ?? false } }
+            : it,
+        ),
+      });
     case 'text-delta':
       return put({
         items: upsert(t.items, ev.messageId, () => ({ kind: 'text', id: ev.messageId, role: 'assistant', text: ev.text }), (it) => (it.kind === 'text' ? { ...it, text: it.text + ev.text } : it)),
@@ -89,7 +99,7 @@ export function reducer(s: StoreState, a: Action): StoreState {
     case 'error':
       return put({ items: [...t.items, { kind: 'notice', id: `e-${ev.id}`, tone: 'error', text: ev.message }] });
     case 'permission':
-      return { ...base, asks: [...s.asks, { kind: 'permission', askId: ev.askId, threadId: ev.threadId, tool: ev.tool, input: ev.input, reason: ev.reason }] };
+      return { ...base, asks: [...s.asks, { kind: 'permission', askId: ev.askId, threadId: ev.threadId, tool: ev.tool, input: ev.input, reason: ev.reason, fromSubagent: ev.fromSubagent }] };
     case 'question':
       return { ...base, asks: [...s.asks, { kind: 'question', askId: ev.askId, threadId: ev.threadId, questions: ev.questions }] };
     case 'plan':

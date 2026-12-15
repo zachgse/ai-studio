@@ -56,7 +56,10 @@ export type ThreadInfo = {
 /** One item of a thread's history, rebuilt from the SDK session file. */
 export type HistoryItem =
   | { kind: 'text'; id: string; role: 'user' | 'assistant'; text: string; images?: string[] }
-  | { kind: 'tool'; id: string; name: string; input: unknown; output?: string; ok?: boolean };
+  | { kind: 'tool'; id: string; name: string; input: unknown; output?: string; ok?: boolean; sub?: SubagentView };
+
+/** Live progress of the subagent an Agent call started. */
+export type SubagentView = { model?: string; steps: { name: string; input: unknown }[]; done: boolean };
 
 /** Claude plan limits: the 5-hour session window and the weekly window. */
 export type UsageWindow = { pct: number; resetsAt: string | null };

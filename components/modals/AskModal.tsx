@@ -18,6 +18,7 @@ function Permission({ ask }: { ask: Extract<Ask, { kind: 'permission' }> }) {
   return (
     <>
       <h2 id="ask-title">Allow {ask.tool}?</h2>
+      {ask.fromSubagent && <p className="why">Asked by a subagent.</p>}
       {ask.reason && <p className="why">{ask.reason}</p>}
       {typeof main === 'string' && <pre className="target">{main}</pre>}
       <details>
@@ -30,9 +31,11 @@ function Permission({ ask }: { ask: Extract<Ask, { kind: 'permission' }> }) {
         <button className="btn ok" onClick={() => answer(ask, { decision: 'once' })}>
           Allow once
         </button>
-        <button className="btn" onClick={() => answer(ask, { decision: 'session' })}>
-          Allow for this session
-        </button>
+        {!ask.reason && (
+          <button className="btn" onClick={() => answer(ask, { decision: 'session' })}>
+            Allow for this session
+          </button>
+        )}
         <button className="btn danger" onClick={() => answer(ask, { decision: 'deny', note })}>
           Deny
         </button>

@@ -12,15 +12,11 @@ import { findThread, getSettings, newThreadMeta, updateProject } from './registr
 import { resultText } from './sessions';
 
 // One active run per thread. A run is one SDK query() fed by a message queue: messages sent
-// while it works join the same run; when it finishes with nothing queued, the queue closes and
-// the CLI process exits. The next message resumes the session (thread id = session id).
+// while it works join the same run; when it finishes with nothing queued and nothing running in the
+// background, the queue closes and the CLI process exits. The next message resumes the session (thread id = session id).
 
-const STUDIO_APPEND = `You are Weeblet, the single agent of Claude Studio, a local UI for Claude Code. You work alone: never start subagents.
-- Before a task, load the skills from the user's skills folder that match it (Next.js, React, TypeScript, database, testing, design and so on).
-- The project's CLAUDE.md has a context index of its docs (docs/requirements.md, architecture.md, database.md, design-system.md, implementation.md). Read only the docs a task needs.
-- You can read every global skill in ~/.claude/skills and save Markdown entries in its two libraries, ui-snippets (UI code) and dev-playbooks (setups and fixes). Use Read, Write and Edit for that, not Bash. Creating or changing any other skill asks the user.
-- When you change a decision, schema, design rule or the build flow, update the doc that owns it in the same change. If the project has a TODO.md, tick tasks as they finish.
-- Never commit unless the user asks.`;
+// Weeblet is the Claude Code agent under another name: add nothing here that changes how it works.
+const STUDIO_APPEND = 'You are running in Claude Studio, a local UI for Claude Code, where the user calls you Weeblet. Work exactly as you would in the Claude Code CLI.';
 
 type Run = {
   threadId: string;
@@ -31,11 +27,17 @@ type Run = {
   lastTotal: number;
   /** The permission mode right now; setMode keeps it current. */
   mode: PermissionMode;
+  /** Live background work (subagents, commands), by name. The run stays open until it ends. */
+  background: string[];
+  /** True from a result until the next turn starts. */
+  betweenTurns: boolean;
   /** The plan file the CLI wrote in plan mode (~/.claude/plans/*.md), shown on ExitPlanMode. */
   planFile?: string;
 };
 
 const PLANS_DIR = path.join(os.homedir(), '.claude', 'plans');
+/** Where the CLI keeps this project's memory and large outputs, and its temp files. */
+const cliDirs = (dir: string) => [path.join(os.homedir(), '.claude', 'projects', dir.replace(/[^a-zA-Z0-9]/g, '-')), path.join(os.tmpdir(), 'claude')];
 const SKILLS = { dir: path.join(os.homedir(), '.claude', 'skills'), libraries: ['ui-snippets', 'dev-playbooks'] };
 
 const g = globalThis as typeof globalThis & { __studioRuns?: Map<string, Run> };
@@ -116,6 +118,7 @@ export async function send(project: Project, threadId: string, text: string, opt
   if (opts.echo) publish({ type: 'message', threadId, messageId: `srv-${Date.now()}`, role: 'user', text });
   const active = runs.get(threadId);
   if (active && !active.queue.closed) {
+    turnStarted(active);
     active.queue.push(userMessage(threadId, text, opts.images));
     return;
   }
@@ -130,21 +133,19 @@ export async function send(project: Project, threadId: string, text: string, opt
     m.title ??= text.replace(/\s+/g, ' ').slice(0, 60);
   });
   const settings = await getSettings();
-  const ctx: GuardContext = { projectDir: fresh.dir, readRoot: settings.projectsRoot, extraWriteDirs: [PLANS_DIR], skills: SKILLS };
+  const ctx: GuardContext = { projectDir: fresh.dir, readRoot: settings.projectsRoot, extraWriteDirs: [PLANS_DIR], cliDirs: cliDirs(fresh.dir), skills: SKILLS };
 
   const queue = new MessageQueue();
   const abort = new AbortController();
   queue.push(userMessage(threadId, text, opts.images));
 
-  const run: Run = { threadId, projectId: fresh.id, queue, abort, lastTotal: 0, mode: opts.mode ?? fresh.mode, q: undefined as unknown as Query };
+  const run: Run = { threadId, projectId: fresh.id, queue, abort, lastTotal: 0, mode: opts.mode ?? fresh.mode, background: [], betweenTurns: false, q: undefined as unknown as Query };
   run.q = query({
     prompt: queue,
     options: {
       cwd: fresh.dir,
       systemPrompt: { type: 'preset', preset: 'claude_code', append: STUDIO_APPEND + pinnedLine(fresh.pinnedSkills ?? []) },
-      settingSources: ['user', 'project'],
-      agents: {},
-      disallowedTools: ['Agent', 'Task'],
+      settingSources: ['user', 'project', 'local'],
       permissionMode: opts.mode ?? fresh.mode,
       canUseTool: makeCanUseTool(run, ctx),
       hooks: { PreToolUse: [{ hooks: [makeGuardHook(ctx, run)] }] },
@@ -201,7 +202,7 @@ function makeGuardHook(ctx: GuardContext, run: Run): HookCallback {
   };
 }
 
-const ruleFor = (tool: string, input: Record<string, unknown>) => (tool === 'Bash' ? `Bash(${String(input.command ?? '')})` : tool);
+const ruleFor = (tool: string, input: Record<string, unknown>) => (typeof input.command === 'string' ? `${tool}(${input.command})` : tool);
 
 function questionsOf(input: Record<string, unknown>): Question[] | null {
   if (!Array.isArray(input.questions) || !input.questions.length || input.questions.length > 4) return null;
@@ -227,7 +228,7 @@ function makeCanUseTool(run: Run, ctx: GuardContext): CanUseTool {
     return v;
   };
 
-  return async (tool, input, { signal }) => {
+  return async (tool, input, { signal, agentID }) => {
     // The guard also runs here: canUseTool is the last word before a tool runs.
     const verdict = checkTool(ctx, tool, input);
     if (verdict?.kind === 'deny') return { behavior: 'deny', message: verdict.reason };
@@ -263,10 +264,10 @@ function makeCanUseTool(run: Run, ctx: GuardContext): CanUseTool {
     }
 
     const a = await waiting(
-      waitFor<PermissionAnswer>(threadId, 'permission', (askId) => publish({ type: 'permission', threadId, askId, tool, input, reason: verdict?.reason }), { decision: 'deny' }, signal),
+      waitFor<PermissionAnswer>(threadId, 'permission', (askId) => publish({ type: 'permission', threadId, askId, tool, input, reason: verdict?.reason, fromSubagent: !!agentID }), { decision: 'deny' }, signal),
     );
     if (a.decision === 'deny') return { behavior: 'deny', message: a.note ? `The user denied this: ${a.note}` : 'The user denied this.' };
-    if (a.decision === 'session') {
+    if (a.decision === 'session' && !verdict) {
       await updateProject(projectId, (p) => {
         const m = p.threads[threadId];
         if (m && !m.sessionAllow.includes(rule)) m.sessionAllow.push(rule);
@@ -291,6 +292,23 @@ async function planText(run: Run, input: Record<string, unknown>): Promise<strin
 
 type Block = { type: string; text?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: unknown; is_error?: boolean };
 
+/** A main-thread message means a new turn: after a background task ends, the CLI starts one by itself. */
+function turnStarted(run: Run) {
+  if (!run.betweenTurns) return;
+  run.betweenTurns = false;
+  publish({ type: 'background', threadId: run.threadId, tasks: [] });
+}
+
+/** After a result: keep the run open while background work goes on, otherwise let the CLI exit. */
+function settle(run: Run) {
+  if (!run.betweenTurns || run.queue.closed || run.queue.size) return;
+  if (run.background.length) publish({ type: 'background', threadId: run.threadId, tasks: run.background });
+  else run.queue.close();
+}
+
+/** 'claude-haiku-5-5-20260101' → 'haiku 5.5' */
+const modelName = (id?: string) => id?.replace(/^claude-/, '').replace(/-\d{8}$/, '').replace(/-(\d+)-(\d+)$/, ' $1.$2');
+
 async function consume(run: Run): Promise<void> {
   const { threadId, projectId } = run;
   let currentMessage = '';
@@ -302,9 +320,18 @@ async function consume(run: Run): Promise<void> {
       switch (msg.type) {
         case 'system':
           if (msg.subtype === 'init') publish({ type: 'session', threadId, sessionId: msg.session_id, model: msg.model });
+          else if (msg.subtype === 'task_started' && msg.tool_use_id && msg.task_type === 'local_agent') publish({ type: 'subagent', threadId, toolId: msg.tool_use_id });
+          else if (msg.subtype === 'task_notification' && msg.tool_use_id) publish({ type: 'subagent', threadId, toolId: msg.tool_use_id, done: true });
+          else if (msg.subtype === 'background_tasks_changed') {
+            run.background = msg.tasks.filter((t) => !t.ambient).map((t) => t.description);
+            // The CLI normally starts a turn to report what finished; close only if it doesn't.
+            if (run.background.length) settle(run);
+            else setTimeout(() => settle(run), 5000);
+          }
           break;
         case 'stream_event': {
           if (msg.parent_tool_use_id) break;
+          turnStarted(run);
           const ev = msg.event as { type: string; message?: { id: string }; delta?: { type: string; text?: string; thinking?: string } };
           if (ev.type === 'message_start' && ev.message) currentMessage = ev.message.id;
           else if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
@@ -315,7 +342,13 @@ async function consume(run: Run): Promise<void> {
           break;
         }
         case 'assistant': {
-          if (msg.parent_tool_use_id) break;
+          if (msg.parent_tool_use_id) {
+            const model = modelName(msg.message.model);
+            for (const b of msg.message.content as Block[]) {
+              if (b.type === 'tool_use') publish({ type: 'subagent', threadId, toolId: msg.parent_tool_use_id, model, step: { name: b.name ?? 'tool', input: b.input } });
+            }
+            break;
+          }
           const id = msg.message.id;
           for (const b of msg.message.content as Block[]) {
             if (b.type === 'text' && b.text) {
@@ -356,7 +389,8 @@ async function consume(run: Run): Promise<void> {
             totalCostUsd: project?.threads[threadId]?.costUsd ?? delta,
             ...(ok ? {} : { error: (msg as { errors?: string[] }).errors?.join('\n') || msg.subtype }),
           });
-          if (run.queue.size === 0) run.queue.close();
+          run.betweenTurns = true;
+          settle(run);
           break;
         }
       }

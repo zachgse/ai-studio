@@ -81,12 +81,23 @@ function Item({ it }: { it: ChatItem }) {
     );
   }
   if (it.kind === 'notice') return <div className={`notice ${it.tone}`}>{it.text}</div>;
-  const st = it.ok === undefined ? 'run' : it.ok ? 'ok' : 'bad';
+  // A background subagent's call returns at once, so its own "done" decides.
+  const st = it.ok === undefined || (it.ok && it.sub && !it.sub.done) ? 'run' : it.ok ? 'ok' : 'bad';
   return (
     <details className={`tool ${st}`}>
       <summary>
         <b>{it.name}</b> <code>{target(it.name, it.input)}</code>
+        {it.sub && <small className="sub">{[it.sub.model, `${it.sub.steps.length} ${it.sub.steps.length === 1 ? 'step' : 'steps'}`].filter(Boolean).join(' · ')}</small>}
       </summary>
+      {it.sub && it.sub.steps.length > 0 && (
+        <ol className="substeps">
+          {it.sub.steps.map((s, i) => (
+            <li key={i}>
+              <b>{s.name}</b> <code>{target(s.name, s.input)}</code>
+            </li>
+          ))}
+        </ol>
+      )}
       <pre>{JSON.stringify(it.input, null, 2)}</pre>
       {it.output !== undefined && <pre className="out">{it.output || '(no output)'}</pre>}
     </details>
@@ -126,7 +137,13 @@ export default function Chat({ project, threadId, view, mode, onSend, onProjectC
       <div className="log" aria-live="polite">
         {!view?.items.length && <p className="hint">Ask Weeblet anything about this project, or describe what to build.</p>}
         {view?.items.map((it) => <Item key={it.id} it={it} />)}
-        {running && <div className="working">Weeblet is {view?.state === 'waiting' ? 'waiting for you' : 'working'}…</div>}
+        {running && (
+          <div className="working">
+            {view?.state === 'running' && view.background?.length
+              ? `Still running in the background: ${view.background.join(', ')}. You can keep chatting, or press Stop to end it.`
+              : `Weeblet is ${view?.state === 'waiting' ? 'waiting for you' : 'working'}…`}
+          </div>
+        )}
         {pendingAsks > 0 && (
           <button className="needs" onClick={onShowAsks}>
             Weeblet needs you: show the request

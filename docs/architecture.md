@@ -99,16 +99,14 @@ tests/               unit/, e2e/
 query({ prompt, options: {
   cwd: project.dir,
   systemPrompt: { type: 'preset', preset: 'claude_code', append: STUDIO_APPEND },
-  settingSources: ['user', 'project'],      // global skills + project CLAUDE.md
-  agents: {},                               // single agent
-  disallowedTools: ['Agent', 'Task'],
+  settingSources: ['user', 'project', 'local'], // same as the CLI
   permissionMode: thread.mode,              // 'default' | 'acceptEdits' | 'plan'
   canUseTool, resume: thread.sessionId,
   model, effort, includePartialMessages: true,
   abortController,
 }})
 ```
-`STUDIO_APPEND` sets the agent's name (Weeblet), the doc-upkeep rule, and the instruction to load matching skills.
+`STUDIO_APPEND` only tells the agent its name here (Weeblet) and to work as in the CLI, plus the project's pinned skills.
 
 ## Integrations
 - Claude Agent SDK, using the existing Claude Code login (subscription or API key). The app stores no credentials.
@@ -120,16 +118,16 @@ query({ prompt, options: {
 |---|---|---|
 | D1 | New repo; port ai-agency's guard, bus, question modal and usage | Removing the multi-agent parts would cost more than porting the clean parts |
 | D2 | Agent SDK instead of starting the CLI | Same engine and billing, typed messages, canUseTool, resume |
-| D3 | `settingSources: ['user','project']` | Loads global skills and CLAUDE.md natively |
-| D4 | Single agent enforced in code (`agents: {}`, no Agent tool) | The core requirement; projects and `~/.claude/agents` can still define subagents |
+| D3 | `settingSources: ['user','project','local']` | The same settings, skills, agents and CLAUDE.md files as the CLI |
+| D4 | Weeblet is the CLI agent: subagents on, no behavior rules in the app. Which model subagents use (Haiku) is set in the user's global `CLAUDE.md` | The user wants no difference between the two (2026-12-15; replaces the earlier single-agent rule) |
 | D5 | Sessions in the SDK store | Threads can be shared with `claude --resume` |
 | D6 | No DB, JSON in `data/` | One user, little data |
 | D7 | Docs read on demand through CLAUDE.md's index | Lower cost per turn, same as Claude Code |
-| D8 | Guard before the permission modal | A mistaken Allow can't escape the project folder |
+| D8 | Guard before the permission modal. It refuses only secrets; other risky calls are forced to the modal in every mode, without "Allow for this session" | Matches what the CLI lets the user approve, while nothing leaves the project unseen |
 | D9 | SSE instead of WebSocket | One-way stream; actions use POST; works in Next route handlers |
 | D10 | The guard runs in a PreToolUse hook and again in canUseTool | The CLI auto-allows some calls (reads inside cwd, edits in Auto-edit) without calling canUseTool; the hook sees every call |
 | D11 | The plan card reads the CLI's plan file (`~/.claude/plans/*.md`); the guard allows `.md` writes there | In this CLI version ExitPlanMode's input carries no plan text |
-| D12 | A run ends after its result when nothing is queued; the next message resumes the session | No idle CLI processes per thread |
+| D12 | A run ends after its result when nothing is queued and no background subagent or command is running; the next message resumes the session. While background work goes on, the chat names it and Stop ends it | No idle CLI processes per thread |
 | D13 | The plan card is shown in the ask modal, not inline in the chat | One place for everything Weeblet waits on |
 | D14 | A freshly connected page gets the events of every request still waiting (`openAskEvents`) | A reload or a new tab must still show the modal, or the run hangs |
 | D15 | Thread state loads with the history; a live `state` event wins over it | Otherwise loading history reset an interrupted thread to idle |
@@ -146,7 +144,7 @@ query({ prompt, options: {
 | D27 | `proxy.ts` refuses (421) every request whose Host header is not 127.0.0.1, localhost or [::1], pages and API alike; `proxyClientMaxBodySize` is 40 MB | DNS rebinding makes an attacker's page same-origin, so the Origin check alone let it drive the agent. The browser still sends the attacker's name as Host. The proxy buffers bodies and silently truncates past its limit, which must stay above the send route's image limit |
 | D28 | New projects can go in any local folder except system folders, `~/.claude`, `~/.ssh`, generated folders and this app; links are resolved first. An existing folder is used only when empty. Network paths are refused before any disk access, and listing folders is a POST | The user keeps projects in several places. Opening a network path can send the Windows login to another machine, and a GET could be triggered by another site |
 | D29 | Templates come from a boilerplate folder the user owns, read at draft time | One place to edit; a change applies to the next project with no copy step |
-| D30 | Weeblet can read all of `~/.claude/skills`, and save Markdown in the library skills `ui-snippets` and `dev-playbooks` (auto-allowed only in Auto-accept edits). Any other skill, or a library `SKILL.md` edit that adds hooks, tool grants or inline commands, always asks. The rest of `~/.claude` stays closed, and Bash can't touch the folder | Work is reused across projects. Skills are instructions every project follows, so changing one is a bigger step than changing a project file |
+| D30 | Weeblet can read all of `~/.claude/skills`, and save Markdown in the library skills `ui-snippets` and `dev-playbooks` (auto-allowed only in Auto-accept edits). Any other skill, or a library `SKILL.md` edit that adds hooks, tool grants or inline commands, always asks. The rest of `~/.claude` and shell commands there ask, except the CLI's own folder for the project (memory, large outputs), which follows the CLI's rules | Work is reused across projects. Skills are instructions every project follows, so changing one is a bigger step than changing a project file |
 | D20 | Registry writes retry the rename on EPERM/EBUSY/EACCES, and every registry write in `send()` happens before the run starts | Windows refuses a rename while another request reads the file; a failed write must never leave a run going |
 
 ## Constraints

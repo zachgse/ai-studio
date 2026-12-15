@@ -83,6 +83,7 @@ const RULES = `Rules for the docs:
 - Facts, not prose. Tables and lists over paragraphs. Each doc states only what it owns and points to the other docs instead of repeating them.
 - Where you had to assume something, mark it "Assumption:" so the user can check it in review.
 - CLAUDE.md comes last: its context index lists exactly the docs you wrote, with what each contains.
+- The templates in this message are complete and final: don't look for others on disk, even if a CLAUDE.md points to some. Read nothing outside this project.
 - Write only these files. Do not write code, install packages or run commands.
 - When done, reply with a short summary: one line per doc, then a list of your assumptions.`;
 

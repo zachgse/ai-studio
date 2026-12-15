@@ -13,12 +13,12 @@ One user (the owner), on their own Windows machine, in a browser at `http://127.
 - R1.2 Threads per project: create, rename, delete and resume. Threads are SDK sessions, so they can also be resumed with `claude --resume`.
 - R1.3 Chat streams token by token. Tool calls show as collapsible rows. Thinking can be collapsed.
 - R1.4 Permission modes: Ask before edits (the default), Auto-accept edits, Plan. Each project remembers the last mode used.
-- R1.5 Permission modal: Allow once / Allow for this session / Deny with a note. The guard runs before the modal. **Later** hides a request without answering it, and a "Weeblet needs you" bar in that thread brings it back, so other threads stay usable.
+- R1.5 Permission modal: Allow once / Allow for this session / Deny with a note. The guard runs before the modal: secrets are refused, and risky calls always ask (no session option). **Later** hides a request without answering it, and a "Weeblet needs you" bar in that thread brings it back, so other threads stay usable.
 - R1.6 Question modal for AskUserQuestion, with options plus free text.
 - R1.7 Plan card: Approve and build (switches to Auto-accept edits and continues) or Revise (sends your notes back).
 - R1.8 Model and effort picker for each thread.
 - R1.9 Several threads can run at the same time. Each thread has one active run and a Stop button.
-- R1.10 Single agent: no subagents.
+- R1.10 Weeblet behaves like the CLI agent, including subagents (built-in, global and project ones). An Agent row shows the subagent's model and steps.
 - R1.11 Reuse across projects: Weeblet reads all global skills and saves tested snippets and setups to the two library skills. Creating or changing any other global skill always asks.
 
 ### Phase 2: Docs
@@ -42,7 +42,7 @@ One user (the owner), on their own Windows machine, in a browser at `http://127.
 - R4.5 Browser notification and a tab-title badge when a thread finishes or needs you.
 
 ## Out of scope (v1)
-Terminal pane, code editor, multi-agent features, a database, auth, remote or LAN access, mobile layout beyond a basic single column.
+Terminal pane, code editor, an agent-team editor, a database, auth, remote or LAN access, mobile layout beyond a basic single column.
 
 ## Acceptance
 - A project created in the app can be resumed in the VS Code Claude Code extension with `claude --resume`, and a CLI session shows up in the app.

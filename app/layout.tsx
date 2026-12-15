@@ -7,7 +7,7 @@ const body = M_PLUS_Rounded_1c({ weight: ['500', '700', '800'], preload: false, 
 
 export const metadata: Metadata = {
   title: 'Claude Studio',
-  description: 'A local UI for Claude Code, with Weeblet as your single agent.',
+  description: 'A local UI for Claude Code, with Weeblet as your agent.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

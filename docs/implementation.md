@@ -16,7 +16,7 @@ Order: registry → runner → stream → UI → modals.
 4. `/api/stream` SSE with a per-thread replay buffer.
 5. UI: Shell, Sidebar, Chat (streaming text, ToolRow), Composer with the mode switch and model/effort picker, Stop.
 6. Modals: Permission, Question, PlanCard.
-7. **Verify:** unit tests (guard, store, history). Playwright (`tests/e2e/phase1.spec.ts`): add a project, send "create hello.txt", approve, see the file; a write outside the project is denied. Resume an app thread with the CLI (`claude -p --resume <id>`), and check that a CLI session shows in the sidebar with a CLI badge. Done 2026-12-15.
+7. **Verify:** unit tests (guard, store, history). Playwright (`tests/e2e/phase1.spec.ts`): add a project, send "create hello.txt", approve, see the file; a write outside the project asks, and Deny stops it. `subagents.spec.ts`: a background subagent runs, shows its steps, and its result reaches the reply. Resume an app thread with the CLI (`claude -p --resume <id>`), and check that a CLI session shows in the sidebar with a CLI badge. Done 2026-12-15.
 
 ## Phase 2: Docs
 1. `templates/*.md` defaults + `/api/templates` + a Settings templates editor.

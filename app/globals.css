@@ -90,6 +90,8 @@ code,pre,kbd,.mono,textarea.mono{font-family:var(--mono);font-size:13px;font-var
 .tool.run summary::before{content:"…";font-weight:800}
 .tool pre,.thinking p{margin:0;padding:var(--s2) 10px;border-top:2px dashed var(--line);max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word}
 .tool pre.out{background:var(--card)}
+.tool .sub{margin-left:auto;color:var(--soft);flex-shrink:0}
+.tool .substeps{margin:0;padding:var(--s2) 10px var(--s2) 30px;border-top:2px dashed var(--line);max-height:240px;overflow:auto;word-break:break-word}
 .thinking p{color:var(--soft);font-style:italic}
 .notice{align-self:stretch;border:2px solid var(--line);border-radius:10px;padding:6px 12px;font-weight:700}
 .notice.error{background:light-dark(#ffe0e0,#4a1f2a)}
