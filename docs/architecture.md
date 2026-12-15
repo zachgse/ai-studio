@@ -119,7 +119,7 @@ query({ prompt, options: {
 | D1 | New repo; port ai-agency's guard, bus, question modal and usage | Removing the multi-agent parts would cost more than porting the clean parts |
 | D2 | Agent SDK instead of starting the CLI | Same engine and billing, typed messages, canUseTool, resume |
 | D3 | `settingSources: ['user','project','local']` | The same settings, skills, agents and CLAUDE.md files as the CLI |
-| D4 | Weeblet is the CLI agent: subagents on, no behavior rules in the app. Which model subagents use (Haiku) is set in the user's global `CLAUDE.md` | The user wants no difference between the two (2026-12-15; replaces the earlier single-agent rule) |
+| D4 | Weeblet is the CLI agent: subagents on, no behavior rules in the app. Which models subagents use (Haiku helpers, an Opus advisor for plan checks and repeated errors) is set in the user's global `CLAUDE.md` | The user wants no difference between the two (2026-12-15; replaces the earlier single-agent rule) |
 | D5 | Sessions in the SDK store | Threads can be shared with `claude --resume` |
 | D6 | No DB, JSON in `data/` | One user, little data |
 | D7 | Docs read on demand through CLAUDE.md's index | Lower cost per turn, same as Claude Code |
