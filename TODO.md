@@ -65,3 +65,6 @@ Tick tasks (`- [x]` and ~~strike~~) as they finish. Details for each phase are i
 - [x] ~~Image paste / drop~~
 - [x] ~~Browser notifications + tab-title badge~~
 - [x] ~~Phase 4 tests + light/dark browser check~~
+
+## Phase 5: Project list
+- [x] ~~List every folder in the projects root; remove the Add project button~~

@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import type { Project, ThreadInfo } from '@/lib/types';
 import { api } from '@/lib/client/api';
 
 type Props = {
+  projectsRoot: string;
   projects: Project[];
   projectId: string | null;
   threads: (ThreadInfo & { waiting: boolean })[];
@@ -21,21 +21,6 @@ type Props = {
 const STATE_LABEL: Record<string, string> = { running: 'working', waiting: 'needs you', error: 'error', interrupted: 'interrupted' };
 
 export default function Sidebar(p: Props) {
-  const [adding, setAdding] = useState(false);
-  const [dir, setDir] = useState('');
-  const [err, setErr] = useState('');
-
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErr('');
-    const r = await api<{ project: Project }>('/api/projects', { body: { dir } });
-    if (!r.ok) return setErr(r.error ?? 'Could not add the folder');
-    setDir('');
-    setAdding(false);
-    p.onProjectsChanged();
-    p.onProject(r.project.id);
-  };
-
   const removeProject = async (project: Project) => {
     if (!confirm(`Remove "${project.name}" from Claude Studio? The folder itself is not touched.`)) return;
     await api(`/api/projects/${project.id}`, { method: 'DELETE', body: {} });
@@ -63,20 +48,7 @@ export default function Sidebar(p: Props) {
         <button className="btn sm primary" onClick={p.onNewProject}>
           + New
         </button>
-        <button className="btn sm" onClick={() => setAdding((v) => !v)} aria-expanded={adding} title="Add a folder you already have">
-          + Add
-        </button>
       </div>
-      {adding && (
-        <form className="add" onSubmit={add}>
-          <label htmlFor="dir">Folder path</label>
-          <input id="dir" value={dir} onChange={(e) => setDir(e.target.value)} placeholder="C:\Users\...\Projects\my-app" autoFocus />
-          {err && <p className="err">{err}</p>}
-          <button className="btn primary sm" disabled={!dir.trim()}>
-            Add project
-          </button>
-        </form>
-      )}
       <ul className="projects">
         {p.projects.map((project) => (
           <li key={project.id} className={project.id === p.projectId ? 'on' : ''}>
@@ -84,9 +56,11 @@ export default function Sidebar(p: Props) {
               <button className="pname" onClick={() => p.onProject(project.id)} title={project.dir}>
                 {project.name}
               </button>
-              <button className="icon" onClick={() => removeProject(project)} aria-label={`Remove ${project.name}`}>
-                ×
-              </button>
+              {!project.found && (
+                <button className="icon" onClick={() => removeProject(project)} aria-label={`Remove ${project.name}`}>
+                  ×
+                </button>
+              )}
             </div>
             {project.id === p.projectId && (
               <>
@@ -117,7 +91,7 @@ export default function Sidebar(p: Props) {
             )}
           </li>
         ))}
-        {!p.projects.length && <li className="none">No projects yet. Add a folder.</li>}
+        {!p.projects.length && <li className="none">No folders in {p.projectsRoot || 'the projects folder'}. You can change it in Settings.</li>}
       </ul>
     </nav>
   );

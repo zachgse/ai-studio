@@ -21,6 +21,8 @@ export type Project = {
   name: string;
   dir: string;
   createdAt: string;
+  /** A folder directly in the projects folder: listed for as long as it is there, so it can't be removed from the list. */
+  found?: true;
   docs: DocKey[];
   mode: PermissionMode;
   model?: string;
@@ -34,7 +36,7 @@ export type Project = {
 
 export type Settings = {
   version: 1;
-  /** Where the wizard creates projects unless you pick another location. */
+  /** Every folder in here is listed as a project. Also where the wizard creates projects unless you pick another location. */
   projectsRoot: string;
   /** Folder whose CLAUDE.md, TODO.md and docs/ are the templates. Unset: `00-CLAUDE-BOILERPLATE` in the projects root. */
   boilerplateDir?: string;

@@ -70,6 +70,13 @@ export default function Shell() {
     });
   }, [loadProjects]);
 
+  // Folders created or deleted outside the app show up when the window regains focus.
+  useEffect(() => {
+    const refresh = () => void loadProjects();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [loadProjects]);
+
   // Save only after the saved choice was restored, or the first render would overwrite it.
   useEffect(() => {
     if (restored) localStorage.setItem(LAST, JSON.stringify({ p: projectId ?? undefined, t: threadId ?? undefined }));
@@ -206,6 +213,7 @@ export default function Shell() {
         </button>
       </header>
       <Sidebar
+        projectsRoot={settings?.projectsRoot ?? ''}
         projects={projects}
         projectId={projectId}
         threads={threads.map((t) => ({ ...t, state: store.threads[t.id]?.stateFromEvent ? store.threads[t.id].state : t.state, waiting: waitingElsewhere.has(t.id) }))}
@@ -240,8 +248,8 @@ export default function Shell() {
           />
         ) : (
           <div className="empty panel">
-            <h2>Pick or start a project</h2>
-            <p>Start a new project with Weeblet drafting its docs, or add a folder you already have.</p>
+            <h2>Pick a project</h2>
+            <p>Choose one on the left and start typing, as you would with Claude Code in that folder. Or start a new one, with Weeblet drafting its docs.</p>
             <button className="btn primary" onClick={() => setDialog('wizard')}>
               New project
             </button>
@@ -291,7 +299,15 @@ export default function Shell() {
           }}
         />
       )}
-      {dialog === 'settings' && <Settings onClose={() => setDialog(null)} onSaved={setSettings} />}
+      {dialog === 'settings' && (
+        <Settings
+          onClose={() => setDialog(null)}
+          onSaved={(s) => {
+            setSettings(s);
+            void loadProjects(); // the projects folder may have changed
+          }}
+        />
+      )}
       {shown && <AskModal key={shown.askId} ask={shown} onLater={() => setHidden((h) => [...h, shown.askId])} />}
     </div>
   );

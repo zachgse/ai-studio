@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { makeProject, openProject } from './project';
 
 // Phase 3 smoke: a committed repo; Weeblet writes a file (Changes refreshes after the run);
 // an outside edit shows as modified with a diff; Commit clears the list.
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-e2e-git-'));
+const dir = makeProject('studio-e2e-git-');
 const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=E2E', '-c', 'user.email=e2e@example.invalid', ...args], { cwd: dir });
 
 test.beforeAll(() => {
@@ -22,10 +22,7 @@ test.beforeAll(() => {
 });
 
 test('changes list, diff, commit', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: '+ Add' }).click();
-  await page.getByLabel('Folder path').fill(dir);
-  await page.getByRole('button', { name: 'Add project' }).click();
+  await openProject(page, dir);
   await page.getByRole('tab', { name: /Changes/ }).click();
   await expect(page.locator('.gitbar')).toContainText('No changes');
 

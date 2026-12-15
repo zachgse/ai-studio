@@ -18,6 +18,7 @@ type Project = {
   name: string;
   dir: string;             // absolute path, normalised
   createdAt: string;       // ISO
+  found?: true;            // sits directly in the projects root; hidden while its folder is not there
   docs: DocKey[];          // which docs this project uses
   mode: 'default' | 'acceptEdits' | 'plan';   // last used permission mode
   model?: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
@@ -42,7 +43,7 @@ Sessions started from the CLI in a registered project's folder show up as thread
 ```ts
 type Settings = {
   version: 1;
-  projectsRoot: string;    // default ~/Documents/Projects; the wizard's default location
+  projectsRoot: string;    // default ~/Documents/Projects; its folders are the project list; the wizard's default location
   boilerplateDir?: string; // template folder; unset or '' = <projectsRoot>/00-CLAUDE-BOILERPLATE
   defaultModel?: string;
   notifications: boolean;
@@ -57,5 +58,6 @@ Your template overrides. When a file is missing, the app uses that doc from the 
 
 ## Integrity
 - `Project.dir` is unique (compared case-insensitively).
-- Removing a project removes only the registry entry, never the folder.
+- `GET /api/projects` registers every new folder in the projects root (hidden and generated folders are skipped). An entry with `found` whose folder is missing is hidden, not deleted, so its settings and threads return with the folder.
+- Removing a project (only possible outside the projects root) removes only the registry entry, never the folder.
 - Deleting a thread removes the metadata. Deleting the SDK session file needs a second confirmation.

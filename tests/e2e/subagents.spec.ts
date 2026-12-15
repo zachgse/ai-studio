@@ -1,17 +1,14 @@
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { makeProject, openProject } from './project';
 
 // Weeblet can start subagents like the CLI. The run must stay open until a background one reports back.
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-sub-'));
+const dir = makeProject('studio-sub-');
 
 test('a background subagent shows its steps and its result reaches the reply', async ({ page }) => {
   fs.writeFileSync(path.join(dir, 'secretword.txt'), 'marmalade-42');
-  await page.goto('/');
-  await page.getByRole('button', { name: '+ Add' }).click();
-  await page.getByLabel('Folder path').fill(dir);
-  await page.getByRole('button', { name: 'Add project' }).click();
+  await openProject(page, dir);
   await expect(page.getByRole('heading', { name: path.basename(dir) })).toBeVisible();
   await page.getByLabel('Model').selectOption('sonnet');
   await page.getByLabel('Effort').selectOption('low');

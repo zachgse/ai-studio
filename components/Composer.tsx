@@ -260,6 +260,7 @@ export default function Composer({ project, running, pinnedDocs, onUnpinDoc, onS
         )}
         <textarea
           ref={box}
+          autoFocus // pick a project or thread, then type
           value={text}
           onChange={(e) => {
             setText(e.target.value);

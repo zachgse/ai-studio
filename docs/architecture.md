@@ -20,8 +20,8 @@
 app/
   layout.tsx, page.tsx, globals.css
   api/
-    projects/route.ts            GET list, POST add/create, DELETE remove
-    projects/[id]/route.ts       GET one, PATCH settings (mode, pins)
+    projects/route.ts            GET list; registers new folders in the projects root
+    projects/[id]/route.ts       GET one, PATCH settings (mode, pins), DELETE remove from the list
     threads/route.ts             GET ?project=, POST new
     threads/[id]/route.ts        GET history, PATCH rename, DELETE
     threads/[id]/send/route.ts   POST message: starts or continues a run
@@ -145,6 +145,7 @@ query({ prompt, options: {
 | D28 | New projects can go in any local folder except system folders, `~/.claude`, `~/.ssh`, generated folders and this app; links are resolved first. An existing folder is used only when empty. Network paths are refused before any disk access, and listing folders is a POST | The user keeps projects in several places. Opening a network path can send the Windows login to another machine, and a GET could be triggered by another site |
 | D29 | Templates come from a boilerplate folder the user owns, read at draft time | One place to edit; a change applies to the next project with no copy step |
 | D30 | Weeblet can read all of `~/.claude/skills`, and save Markdown in the library skills `ui-snippets` and `dev-playbooks` (auto-allowed only in Auto-accept edits). Any other skill, or a library `SKILL.md` edit that adds hooks, tool grants or inline commands, always asks. The rest of `~/.claude` and shell commands there ask, except the CLI's own folder for the project (memory, large outputs), which follows the CLI's rules | Work is reused across projects. Skills are instructions every project follows, so changing one is a bigger step than changing a project file |
+| D31 | The sidebar lists every folder in the projects root; there is no Add button. The list request registers new folders, and runs again on window focus | Nothing to set up: pick a folder and type, as with `claude` in a terminal. An entry is still needed for the mode, model, pins and threads |
 | D20 | Registry writes retry the rename on EPERM/EBUSY/EACCES, and every registry write in `send()` happens before the run starts | Windows refuses a rename while another request reads the file; a failed write must never leave a run going |
 
 ## Constraints

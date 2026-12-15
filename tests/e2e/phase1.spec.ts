@@ -1,21 +1,17 @@
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { makeProject, openProject } from './project';
 
-// Phase 1 smoke: add a project, chat, approve a write, see the file; a write outside the project asks, and denying it stops it.
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-e2e-'));
+// Phase 1 smoke: pick a project from the list, chat, approve a write, see the file; a write outside the project asks, and denying it stops it.
+const dir = makeProject('studio-e2e-');
 
 test.beforeAll(() => {
   fs.rmSync(path.resolve('tests/.e2e-data'), { recursive: true, force: true });
 });
 
 test('chat, approve a write, guard asks about outside writes', async ({ page }) => {
-  await page.goto('/');
-
-  await page.getByRole('button', { name: '+ Add' }).click();
-  await page.getByLabel('Folder path').fill(dir);
-  await page.getByRole('button', { name: 'Add project' }).click();
+  await openProject(page, dir);
   await expect(page.getByRole('heading', { name: path.basename(dir) })).toBeVisible();
 
   await page.getByLabel('Model').selectOption('haiku');

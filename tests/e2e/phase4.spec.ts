@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { makeProject, openProject } from './project';
 
 // Phase 4 smoke, with no model run: Weeblet idles, the meters render, `/` and `@` autocomplete,
 // a project skill pin, and a pasted image. The live run states were checked in the browser.
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-e2e-polish-'));
+const dir = makeProject('studio-e2e-polish-');
 
 test.beforeAll(() => {
   fs.writeFileSync(path.join(dir, 'README.md'), '# Demo\n');
@@ -17,10 +17,7 @@ test.beforeAll(() => {
 });
 
 test('weeblet, meters, autocomplete, pins, images', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: '+ Add' }).click();
-  await page.getByLabel('Folder path').fill(dir);
-  await page.getByRole('button', { name: 'Add project' }).click();
+  await openProject(page, dir);
 
   await expect(page.locator('.wb.stage')).toHaveAttribute('data-pose', 'idle');
   await expect(page.locator('.top .wb.mini')).toBeVisible();

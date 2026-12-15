@@ -9,7 +9,7 @@ One user (the owner), on their own Windows machine, in a browser at `http://127.
 ## In scope
 
 ### Phase 1: Core chat
-- R1.1 Projects sidebar: list projects under the projects root (default `~/Documents/Projects`, changeable in settings), plus projects created or added from any other folder. Add or remove projects in the registry.
+- R1.1 Projects sidebar: every folder directly in the projects root (default `~/Documents/Projects`, changeable in settings) is listed automatically, plus projects created in any other folder. Pick one and type: that starts a Claude Code session in its folder, as running `claude` there does. Only projects outside the root can be removed from the list.
 - R1.2 Threads per project: create, rename, delete and resume. Threads are SDK sessions, so they can also be resumed with `claude --resume`.
 - R1.3 Chat streams token by token. Tool calls show as collapsible rows. Thinking can be collapsed.
 - R1.4 Permission modes: Ask before edits (the default), Auto-accept edits, Plan. Each project remembers the last mode used.
@@ -26,7 +26,7 @@ One user (the owner), on their own Windows machine, in a browser at `http://127.
 - R2.2 Docs: `CLAUDE.md` and `docs/requirements.md` are always included. `architecture.md`, `database.md`, `design-system.md`, `implementation.md` and `TODO.md` are optional. Each is made from a template: your version in settings, else the file in the boilerplate folder (default `00-CLAUDE-BOILERPLATE` in the projects root), else the app's default.
 - R2.3 Weeblet drafts the docs. You review them in the docs pane, then click **Approve and start**, or **Approve all** without reading.
 - R2.4 Docs pane: view and edit any of the project docs in markdown with a preview. You can pin a doc to a message.
-- R2.5 Import an existing folder. Weeblet drafts any of the docs that are missing.
+- R2.5 In an existing project, Weeblet can draft any of the docs that are missing.
 - R2.6 Weeblet keeps the docs current while it builds, as CLAUDE.md's guidelines require. Doc edits are flagged.
 
 ### Phase 3: Changes and git

@@ -80,7 +80,7 @@ export default function Settings({ onClose, onSaved }: { onClose: () => void; on
         Notify me when Weeblet needs me or finishes while this tab is in the background
       </label>
       <label>
-        Projects folder (where new projects go unless you pick another location)
+        Projects folder (every folder in it is listed as a project; new projects go here unless you pick another location)
         <span className="inline">
           <input value={root} onChange={(e) => setRoot(e.target.value)} />
           <button className="btn sm" onClick={() => void saveFolder({ projectsRoot: root }, 'Projects folder saved.')}>

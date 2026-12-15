@@ -4,6 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { nanoid } from 'nanoid';
 import type { Project, Settings, ThreadMeta } from '@/lib/types';
+import { listFolders } from './folders';
 import { within } from './guard';
 
 // The app's own state: data/projects.json and data/settings.json (see docs/database.md).
@@ -75,6 +76,7 @@ async function load(): Promise<ProjectsFile> {
   return file;
 }
 
+/** Every registry entry, including ones the sidebar hides. */
 export async function listProjects(): Promise<Project[]> {
   return (await load()).projects;
 }
@@ -95,25 +97,59 @@ export function updateProject(id: string, fn: (p: Project) => void): Promise<Pro
   });
 }
 
+const sameDir = (a: string, b: string) => within(a, b) && within(b, a);
+
+function newProject(dir: string, name?: string, docs?: Project['docs']): Project {
+  return {
+    id: nanoid(10),
+    name: name?.trim() || path.basename(dir),
+    dir,
+    createdAt: new Date().toISOString(),
+    docs: docs ?? ['claude', 'requirements'],
+    mode: 'default',
+    pinnedSkills: [],
+    pinnedDocs: [],
+    threads: {},
+  };
+}
+
+/**
+ * The projects to show: every folder in the projects folder, plus projects created elsewhere.
+ * New folders get a registry entry here, so their id and settings last. Entries whose folder is gone
+ * (deleted, or the projects folder changed) are hidden, not deleted: they come back with the folder.
+ */
+export function syncProjects(): Promise<Project[]> {
+  return serial(async () => {
+    const root = (await getSettings()).projectsRoot;
+    const folders = await listFolders(root).then((l) => l.folders.map((f) => path.join(l.path, f)), () => []);
+    const file = await load();
+    const here = new Set<Project>();
+    let changed = false;
+    for (const dir of folders) {
+      let project = file.projects.find((p) => sameDir(p.dir, dir));
+      if (!project) file.projects.push((project = newProject(dir)));
+      if (!project.found) {
+        project.found = true;
+        changed = true;
+      }
+      here.add(project);
+    }
+    if (changed) await writeJson(PROJECTS_FILE, file);
+    return file.projects
+      .filter((p) => !p.found || here.has(p))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
+  });
+}
+
 export function addProject(input: { dir: string; name?: string; docs?: Project['docs'] }): Promise<Project> {
   return serial(async () => {
     const dir = path.resolve(input.dir);
     const stat = await fs.stat(dir).catch(() => null);
     if (!stat?.isDirectory()) throw new Error('folder does not exist');
     const file = await load();
-    const same = file.projects.find((p) => within(p.dir, dir) && within(dir, p.dir));
+    const same = file.projects.find((p) => sameDir(p.dir, dir));
     if (same) return same;
-    const project: Project = {
-      id: nanoid(10),
-      name: input.name?.trim() || path.basename(dir),
-      dir,
-      createdAt: new Date().toISOString(),
-      docs: input.docs ?? ['claude', 'requirements'],
-      mode: 'default',
-      pinnedSkills: [],
-      pinnedDocs: [],
-      threads: {},
-    };
+    const project = newProject(dir, input.name, input.docs);
     file.projects.push(project);
     await writeJson(PROJECTS_FILE, file);
     return project;
