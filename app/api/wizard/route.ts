@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DOC_KEYS, STACK_PRESETS } from '@/lib/docs';
 import { draftPrompt } from '@/lib/server/docs';
+import { checkLocation, makeProjectDir } from '@/lib/server/folders';
 import { gitInit } from '@/lib/server/git';
 import { addProject, getSettings, newThreadMeta, updateProject } from '@/lib/server/registry';
 import { checkRequest, fail, readBody, str } from '@/lib/server/request';
@@ -18,8 +18,8 @@ export const dynamic = 'force-dynamic';
 const FOLDER = /^[a-z0-9][a-z0-9._-]{0,63}$/i;
 
 /**
- * POST { name, folder, docs, mode: 'quick' | 'detailed', brief, notes?, stack? }
- * Creates the folder under the projects root, runs git init, registers the project and starts
+ * POST { name, folder, location?, docs, mode: 'quick' | 'detailed', brief, notes?, stack? }
+ * Creates the folder in `location` (default: the projects root), runs git init, registers the project and starts
  * the drafting thread (Auto-accept edits: it only writes the docs, inside the new folder).
  */
 export async function POST(req: Request) {
@@ -45,12 +45,16 @@ export async function POST(req: Request) {
   if (mode === 'detailed' && !brief && !Object.keys(notes).length) return fail(400, 'write a brief or notes for at least one doc');
   const stack = STACK_PRESETS.includes(body?.stack as (typeof STACK_PRESETS)[number]) ? (body?.stack as string) : undefined;
 
-  const { projectsRoot } = await getSettings();
-  const dir = path.join(projectsRoot, folder);
+  let dir: string;
   try {
-    await fs.mkdir(dir); // fails if it exists: never draft over someone's folder
-  } catch {
-    return fail(409, `${dir} already exists`);
+    dir = path.join(await checkLocation(str(body?.location, 1000) ?? (await getSettings()).projectsRoot), folder);
+  } catch (e) {
+    return fail(400, (e as Error).message);
+  }
+  try {
+    await makeProjectDir(dir);
+  } catch (e) {
+    return fail(409, (e as Error).message);
   }
   await gitInit(dir).catch(() => {});
 

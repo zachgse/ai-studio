@@ -12,6 +12,8 @@ export type GuardContext = {
   home?: string;
   /** Extra folders Write/Edit may touch, e.g. the CLI's plan folder (~/.claude/plans). */
   extraWriteDirs?: string[];
+  /** The user's global skills: readable. Markdown can be saved in the library skills; any other skill always asks. */
+  skills?: { dir: string; libraries: string[] };
 };
 
 export type GuardVerdict =
@@ -48,6 +50,9 @@ const ALWAYS_ASK: [RegExp, string][] = [
 ];
 const ABS_PATH = /(?:^|[\s"'=(])((?:[a-z]:[\\/]|\/(?:c|d|e|home|Users|usr|etc|var|tmp|mnt)\/|~[\\/])[^\s"'|;&<>)]*)/gi;
 
+/** Skill settings that grant tools or run commands: front matter keys, and the !`command` syntax. */
+const SKILL_POWERS = /(hooks|allowed-tools)["']?\s*:|!`/i;
+
 /** True if `p` is `root` or inside it. Case-insensitive on Windows. */
 export function within(p: string, root: string): boolean {
   const norm = (s: string) => {
@@ -56,6 +61,24 @@ export function within(p: string, root: string): boolean {
   };
   const rel = path.relative(norm(root), norm(p));
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+/** Is this file inside one of the library skills (ui-snippets, dev-playbooks)? */
+export function inLibrary(ctx: GuardContext, file: string): boolean {
+  const { skills } = ctx;
+  return !!skills && skills.libraries.some((l) => within(file, path.join(skills.dir, l)));
+}
+
+/** Saving into the global skills folder. Skills are instructions every project follows, so this is stricter than project files. */
+function checkSkillWrite(ctx: GuardContext, abs: string, input: ToolInput): GuardVerdict {
+  if (!abs.toLowerCase().endsWith('.md')) return { kind: 'deny', reason: 'Only Markdown files can be saved in the global skills folder.' };
+  if (!inLibrary(ctx, abs)) return { kind: 'ask', reason: 'Creates or changes a global skill, which every project uses.' };
+  const edits = Array.isArray(input.edits) ? (input.edits as ToolInput[]) : [];
+  const added = [input.content, input.new_string, ...edits.map((e) => e?.new_string)].map((t) => String(t ?? '')).join('\n');
+  if (path.basename(abs).toLowerCase() === 'skill.md' && SKILL_POWERS.test(added)) {
+    return { kind: 'ask', reason: 'Changes what a global skill is allowed to run.' };
+  }
+  return null;
 }
 
 export function checkCommand(ctx: GuardContext, cmd: string): GuardVerdict {
@@ -82,10 +105,12 @@ export function checkTool(ctx: GuardContext, name: string, input: ToolInput = {}
     return { kind: 'deny', reason: 'Secret files (.env, keys, credentials) are off-limits.' };
   }
   if (READ_TOOLS.has(name)) {
-    return within(abs, ctx.readRoot) || within(abs, ctx.projectDir) ? null : { kind: 'deny', reason: 'Reads are limited to the projects folder.' };
+    const ok = within(abs, ctx.readRoot) || within(abs, ctx.projectDir) || (ctx.skills && within(abs, ctx.skills.dir));
+    return ok ? null : { kind: 'deny', reason: 'Reads are limited to the projects folder and your global skills.' };
   }
   if (WRITE_TOOLS.has(name)) {
     if (ctx.extraWriteDirs?.some((d) => within(abs, d)) && abs.toLowerCase().endsWith('.md')) return null;
+    if (ctx.skills && within(abs, ctx.skills.dir)) return checkSkillWrite(ctx, abs, input);
     if (!within(abs, ctx.projectDir)) return { kind: 'deny', reason: 'Only files inside this project can be changed.' };
     if (path.relative(ctx.projectDir, abs).split(/[\\/]/).some((s) => NO_WRITE_DIRS.has(s))) {
       return { kind: 'deny', reason: 'Generated folders (node_modules, .next, .git) are off-limits.' };

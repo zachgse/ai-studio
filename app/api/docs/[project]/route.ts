@@ -7,7 +7,7 @@ import type { DocKey } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 type Ctx = { params: Promise<{ project: string }> };
 
-/** The project's six docs: which exist, and their content. */
+/** The project's docs: which exist, and their content. */
 export async function GET(_req: Request, ctx: Ctx) {
   const project = await getProject((await ctx.params).project);
   if (!project) return fail(404, 'project not found');

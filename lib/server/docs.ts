@@ -1,8 +1,9 @@
 import 'server-only';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { DOCS, docInfo, draftOrder } from '@/lib/docs';
+import { BOILERPLATE, DOCS, docInfo, draftOrder } from '@/lib/docs';
 import type { DocKey, Project } from '@/lib/types';
+import { getSettings } from './registry';
 
 // Project docs on disk, their templates, and the prompts that draft them.
 const REPO_TEMPLATES = path.join(process.cwd(), 'templates');
@@ -24,7 +25,7 @@ export async function readDocs(project: Project): Promise<DocFile[]> {
   );
 }
 
-/** Write one of the six docs. The path comes from the key, never from the request. */
+/** Write one of the project docs. The path comes from the key, never from the request. */
 export async function writeDoc(project: Project, key: DocKey, content: string): Promise<void> {
   const file = path.join(project.dir, docInfo(key).path);
   await fs.mkdir(path.dirname(file), { recursive: true });
@@ -33,12 +34,18 @@ export async function writeDoc(project: Project, key: DocKey, content: string): 
 
 // ---------- templates ----------
 
-export async function getTemplate(key: DocKey): Promise<{ content: string; custom: boolean }> {
-  try {
-    return { content: await fs.readFile(path.join(userTemplates(), `${key}.md`), 'utf8'), custom: true };
-  } catch {
-    return { content: await fs.readFile(path.join(REPO_TEMPLATES, `${key}.md`), 'utf8'), custom: false };
-  }
+export type TemplateSource = 'custom' | 'boilerplate' | 'default';
+
+const readText = (file: string) => fs.readFile(file, 'utf8').catch(() => null);
+
+/** Your version from Settings, else the boilerplate folder's file, else the app's own default. */
+export async function getTemplate(key: DocKey): Promise<{ content: string; source: TemplateSource }> {
+  const custom = await readText(path.join(userTemplates(), `${key}.md`));
+  if (custom !== null) return { content: custom, source: 'custom' };
+  const { projectsRoot, boilerplateDir } = await getSettings();
+  const boilerplate = await readText(path.join(boilerplateDir || path.join(projectsRoot, BOILERPLATE), docInfo(key).path));
+  if (boilerplate !== null) return { content: boilerplate, source: 'boilerplate' };
+  return { content: await fs.readFile(path.join(REPO_TEMPLATES, `${key}.md`), 'utf8'), source: 'default' };
 }
 
 export async function saveTemplate(key: DocKey, content: string | null): Promise<void> {
@@ -62,15 +69,17 @@ export type DraftInput = {
 async function templateBlock(keys: DocKey[], name: string): Promise<string> {
   const parts = await Promise.all(
     draftOrder(keys).map(async (k) => {
-      const t = (await getTemplate(k)).content.replaceAll('{{name}}', name);
-      return `### ${docInfo(k).path}\nHolds: ${docInfo(k).about}.\n\n\`\`\`markdown\n${t}\n\`\`\``;
+      const t = (await getTemplate(k)).content.replace(/\{\{(project )?name\}\}/g, () => name);
+      return `### ${docInfo(k).path}\nHolds: ${docInfo(k).about}.\n\n\`\`\`\`markdown\n${t}\n\`\`\`\``;
     }),
   );
   return parts.join('\n\n');
 }
 
 const RULES = `Rules for the docs:
-- Follow each template's headings. Replace every <!-- comment --> with real content; delete a section only if it truly does not apply, and say why in one line.
+- Follow each template's headings. Replace every <!-- comment --> and {{placeholder}} with real content, and leave none behind; delete a section only if it truly does not apply, and say why in one line.
+- Values inside {{ }} are suggestions: keep, change or drop each one to fit this project. Leave out notes and tasks that are only about using the template itself, such as copying the folder or deleting a file.
+- In TODO.md, write concrete tasks that match the phases, and leave every box unticked.
 - Facts, not prose. Tables and lists over paragraphs. Each doc states only what it owns and points to the other docs instead of repeating them.
 - Where you had to assume something, mark it "Assumption:" so the user can check it in review.
 - CLAUDE.md comes last: its context index lists exactly the docs you wrote, with what each contains.

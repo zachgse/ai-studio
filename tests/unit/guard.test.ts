@@ -67,6 +67,31 @@ describe('checkTool', () => {
     expect(kind('Write', { file_path: path.join(plans, 'p.md') })).toBe('deny');
   });
 
+  it('reads global skills, saves Markdown to the libraries, and asks for any other skill', () => {
+    const claude = path.resolve('/home/u/.claude');
+    const c = { ...ctx, skills: { dir: path.join(claude, 'skills'), libraries: ['ui-snippets', 'dev-playbooks'] } };
+    const k = (tool: string, file: string, input = {}) => checkTool(c, tool, { file_path: path.join(claude, file), ...input })?.kind ?? 'ok';
+
+    expect(k('Read', 'skills/ui-snippets/animations/pulse.md')).toBe('ok');
+    expect(k('Read', 'skills/testing/SKILL.md')).toBe('ok');
+    // Nothing else in ~/.claude opens up.
+    for (const f of ['.credentials.json', 'settings.json', 'CLAUDE.md', 'projects/x.jsonl', 'skills-other/x.md', 'skills/../settings.json']) expect(k('Read', f)).toBe('deny');
+    for (const f of ['CLAUDE.md', 'settings.json', 'agents/x.md', 'skills/../CLAUDE.md']) expect(k('Write', f)).toBe('deny');
+
+    expect(k('Write', 'skills/ui-snippets/animations/shake.md')).toBe('ok');
+    expect(k('Edit', 'skills/dev-playbooks/SKILL.md', { new_string: '| Firebase | [x](setup/x.md) |' })).toBe('ok');
+    expect(k('Write', 'skills/ui-snippets/run.sh')).toBe('deny');
+    expect(k('Write', 'skills/ui-snippets/.env')).toBe('deny');
+    expect(k('Write', 'skills/new-skill/SKILL.md')).toBe('ask');
+    expect(k('Edit', 'skills/testing/SKILL.md')).toBe('ask');
+    expect(k('Write', 'skills/ui-snippets-evil/x.md')).toBe('ask');
+    // A library's SKILL.md can't quietly gain the power to run things.
+    expect(k('Write', 'skills/ui-snippets/SKILL.md', { content: '---\nname: ui-snippets\nhooks:\n  Stop: x\n---' })).toBe('ask');
+    expect(k('Edit', 'skills/ui-snippets/SKILL.md', { new_string: 'allowed-tools: Bash' })).toBe('ask');
+    expect(k('Edit', 'skills/ui-snippets/SKILL.md', { new_string: 'Now: !`whoami`' })).toBe('ask');
+    expect(checkTool(c, 'Bash', { command: 'cat ' + path.join(claude, 'skills/testing/SKILL.md') })?.kind).toBe('deny');
+  });
+
   it('leaves free and MCP tools to the mode', () => {
     expect(kind('TodoWrite')).toBe('ok');
     expect(kind('mcp__x__y')).toBe('ok');

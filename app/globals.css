@@ -144,6 +144,16 @@ code,pre,kbd,.mono,textarea.mono{font-family:var(--mono);font-size:13px;font-var
 .check{display:flex!important;align-items:center;gap:6px;font-weight:700}
 .check input{width:auto}
 .wizard{display:grid;gap:var(--s3)}
+.location{display:grid;gap:4px}
+.location>label{font-weight:800;font-size:13px}
+.location input{font-weight:800;font-size:13px}
+.location .inline input,.modal label .inline input{flex:1;min-width:0}
+.picker{border:2px solid var(--line);border-radius:12px;display:grid;gap:var(--s2);padding:var(--s2);background:var(--bg)}
+.picker .inline{align-items:center}
+.picker code{overflow-wrap:anywhere;min-width:0}
+.picker ul{list-style:none;margin:0;padding:0;max-height:220px;overflow-y:auto;display:grid}
+.picker li button{width:100%;text-align:start;background:none;border:0;border-radius:8px;padding:6px 8px;cursor:pointer;font-weight:600;color:inherit}
+.picker li button:hover{background:var(--card)}
 .inline{display:flex;gap:var(--s2)}
 .mono{font-family:var(--mono);font-size:13px}
 textarea.mono{width:100%;border:2px solid var(--line);border-radius:10px;padding:var(--s2);background:var(--bg);resize:vertical}

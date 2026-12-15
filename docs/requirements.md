@@ -9,7 +9,7 @@ One user (the owner), on their own Windows machine, in a browser at `http://127.
 ## In scope
 
 ### Phase 1: Core chat
-- R1.1 Projects sidebar: list projects under the projects root (default `~/Documents/Projects`, changeable in settings). Add or remove projects in the registry.
+- R1.1 Projects sidebar: list projects under the projects root (default `~/Documents/Projects`, changeable in settings), plus projects created or added from any other folder. Add or remove projects in the registry.
 - R1.2 Threads per project: create, rename, delete and resume. Threads are SDK sessions, so they can also be resumed with `claude --resume`.
 - R1.3 Chat streams token by token. Tool calls show as collapsible rows. Thinking can be collapsed.
 - R1.4 Permission modes: Ask before edits (the default), Auto-accept edits, Plan. Each project remembers the last mode used.
@@ -19,13 +19,14 @@ One user (the owner), on their own Windows machine, in a browser at `http://127.
 - R1.8 Model and effort picker for each thread.
 - R1.9 Several threads can run at the same time. Each thread has one active run and a Stop button.
 - R1.10 Single agent: no subagents.
+- R1.11 Reuse across projects: Weeblet reads all global skills and saves tested snippets and setups to the two library skills. Creating or changing any other global skill always asks.
 
 ### Phase 2: Docs
-- R2.1 New-project wizard: name, folder, a stack preset (optional), a choice of docs, the model and effort, and a mode: **Quick** (one paragraph) or **Detailed** (notes for each doc).
-- R2.2 Docs: `CLAUDE.md` and `docs/requirements.md` are always included. `architecture.md`, `database.md`, `design-system.md` and `implementation.md` are optional. Each is made from a template you can edit in settings.
+- R2.1 New-project wizard: name, folder, location (any local folder, typed or browsed; default the projects root), a stack preset (optional), a choice of docs, the model and effort, and a mode: **Quick** (one paragraph) or **Detailed** (notes for each doc).
+- R2.2 Docs: `CLAUDE.md` and `docs/requirements.md` are always included. `architecture.md`, `database.md`, `design-system.md`, `implementation.md` and `TODO.md` are optional. Each is made from a template: your version in settings, else the file in the boilerplate folder (default `00-CLAUDE-BOILERPLATE` in the projects root), else the app's default.
 - R2.3 Weeblet drafts the docs. You review them in the docs pane, then click **Approve and start**, or **Approve all** without reading.
-- R2.4 Docs pane: view and edit any of the six docs in markdown with a preview. You can pin a doc to a message.
-- R2.5 Import an existing folder. Weeblet drafts any of the six docs that are missing.
+- R2.4 Docs pane: view and edit any of the project docs in markdown with a preview. You can pin a doc to a message.
+- R2.5 Import an existing folder. Weeblet drafts any of the docs that are missing.
 - R2.6 Weeblet keeps the docs current while it builds, as CLAUDE.md's guidelines require. Doc edits are flagged.
 
 ### Phase 3: Changes and git
@@ -45,5 +46,5 @@ Terminal pane, code editor, multi-agent features, a database, auth, remote or LA
 
 ## Acceptance
 - A project created in the app can be resumed in the VS Code Claude Code extension with `claude --resume`, and a CLI session shows up in the app.
-- A write outside the project folder is denied, even after you click Allow.
+- A write outside the project folder is denied, even after you click Allow. The global skills folder is the one exception (R1.11).
 - The four phases each pass their Playwright smoke test (see implementation.md).

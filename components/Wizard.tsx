@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { DOCS, STACK_PRESETS } from '@/lib/docs';
 import type { DocKey, Project } from '@/lib/types';
 import { api } from '@/lib/client/api';
+import FolderPicker from './FolderPicker';
 import Dialog from './modals/Dialog';
 
 type Props = { projectsRoot: string; onClose: () => void; onCreated: (project: Project, threadId: string) => void };
@@ -15,11 +16,14 @@ const slug = (s: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 64);
 
-/** New project: name, stack, which docs, and a Quick brief or Detailed notes. Weeblet drafts the docs. */
+/** New project: name, location, stack, which docs, and a Quick brief or Detailed notes. Weeblet drafts the docs. */
 export default function Wizard({ projectsRoot, onClose, onCreated }: Props) {
   const [name, setName] = useState('');
   const [folder, setFolder] = useState('');
   const [folderEdited, setFolderEdited] = useState(false);
+  // null until changed, so the default still applies if settings load after the wizard opens.
+  const [picked, setPicked] = useState<string | null>(null);
+  const [browsing, setBrowsing] = useState(false);
   const [stack, setStack] = useState<string>(STACK_PRESETS[0]);
   const [docs, setDocs] = useState<DocKey[]>(DOCS.map((d) => d.key));
   const [mode, setMode] = useState<'quick' | 'detailed'>('quick');
@@ -31,14 +35,15 @@ export default function Wizard({ projectsRoot, onClose, onCreated }: Props) {
   const [err, setErr] = useState('');
 
   const folderName = folderEdited ? folder : slug(name);
-  const ready = name.trim() && folderName && (mode === 'quick' ? brief.trim() : brief.trim() || Object.values(notes).some((n) => n?.trim()));
+  const location = picked ?? projectsRoot;
+  const ready = name.trim() && folderName && location.trim() && (mode === 'quick' ? brief.trim() : brief.trim() || Object.values(notes).some((n) => n?.trim()));
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ready || busy) return;
     setBusy(true);
     setErr('');
-    const r = await api<{ project: Project; threadId: string }>('/api/wizard', { body: { name, folder: folderName, stack, docs, mode, brief, notes, model, effort } });
+    const r = await api<{ project: Project; threadId: string }>('/api/wizard', { body: { name, folder: folderName, location, stack, docs, mode, brief, notes, model, effort } });
     setBusy(false);
     if (!r.ok) return setErr(r.error ?? 'Could not create the project');
     onCreated(r.project, r.threadId);
@@ -64,8 +69,32 @@ export default function Wizard({ projectsRoot, onClose, onCreated }: Props) {
             />
           </label>
         </div>
+        <div className="location">
+          <label htmlFor="wizard-location">Location</label>
+          <span className="inline">
+            <input id="wizard-location" value={location} onChange={(e) => setPicked(e.target.value)} placeholder="D:\Work" spellCheck={false} />
+            <button type="button" className="btn sm" aria-expanded={browsing} onClick={() => setBrowsing((v) => !v)}>
+              Browse
+            </button>
+          </span>
+          {browsing && (
+            <FolderPicker
+              key={projectsRoot} // start again if settings load after it opened
+              start={location}
+              onCancel={() => setBrowsing(false)}
+              onPick={(p) => {
+                setPicked(p);
+                setBrowsing(false);
+              }}
+            />
+          )}
+        </div>
         <p className="where">
-          Created in <code>{projectsRoot}\{folderName || '…'}</code>, with git initialised.
+          Created in{' '}
+          <code>
+            {location.replace(/[\\/]+$/, '')}\{folderName || '…'}
+          </code>
+          , with git initialised.
         </p>
 
         <fieldset>

@@ -26,7 +26,7 @@ type Project = {
   threads: Record<string, ThreadMeta>;   // keyed by thread id = SDK session id
   docsReview?: { threadId: string; startedAt: string };  // drafts waiting for Approve and start
 };
-type DocKey = 'claude' | 'requirements' | 'architecture' | 'database' | 'design-system' | 'implementation';
+type DocKey = 'claude' | 'requirements' | 'architecture' | 'database' | 'design-system' | 'implementation' | 'todo';
 type ThreadMeta = {
   title?: string;
   started: boolean;        // false until the first run starts (no session file yet)
@@ -42,14 +42,15 @@ Sessions started from the CLI in a registered project's folder show up as thread
 ```ts
 type Settings = {
   version: 1;
-  projectsRoot: string;    // default ~/Documents/Projects
+  projectsRoot: string;    // default ~/Documents/Projects; the wizard's default location
+  boilerplateDir?: string; // template folder; unset or '' = <projectsRoot>/00-CLAUDE-BOILERPLATE
   defaultModel?: string;
   notifications: boolean;
 };
 ```
 
 ### `data/templates/<DocKey>.md`
-Your template overrides. When a file is missing, the app uses `templates/<DocKey>.md` from the repo.
+Your template overrides. When a file is missing, the app uses that doc from the boilerplate folder (`CLAUDE.md`, `TODO.md`, `docs/*.md`), and if that is missing too, `templates/<DocKey>.md` from the repo.
 
 ## Migrations
 `lib/server/registry.ts` holds a `migrate(file)` function for each version step, run on load. A file with an unknown future version is left alone and the app shows an error.

@@ -2,7 +2,7 @@
 import type { PermissionMode, RunState } from './events';
 
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
-export type DocKey = 'claude' | 'requirements' | 'architecture' | 'database' | 'design-system' | 'implementation';
+export type DocKey = 'claude' | 'requirements' | 'architecture' | 'database' | 'design-system' | 'implementation' | 'todo';
 
 /** App-side metadata for a thread. The thread id is also the SDK session id. */
 export type ThreadMeta = {
@@ -34,7 +34,10 @@ export type Project = {
 
 export type Settings = {
   version: 1;
+  /** Where the wizard creates projects unless you pick another location. */
   projectsRoot: string;
+  /** Folder whose CLAUDE.md, TODO.md and docs/ are the templates. Unset: `00-CLAUDE-BOILERPLATE` in the projects root. */
+  boilerplateDir?: string;
   defaultModel?: string;
   notifications: boolean;
 };

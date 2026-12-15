@@ -30,10 +30,11 @@ app/
     threads/[id]/mode/route.ts   POST permission mode (saved on the project, applied to a live run)
     settings/route.ts            GET/PATCH data/settings.json
     stream/route.ts              GET SSE: all events, filtered by ?thread=
-    docs/[project]/route.ts      GET the six docs + review state, PUT one doc
+    docs/[project]/route.ts      GET the project docs + review state, PUT one doc
     docs/[project]/draft/route.ts   POST: read the code, draft the missing docs (import)
     docs/[project]/approve/route.ts POST: approve the drafts; the drafting thread starts building
-    wizard/route.ts              POST: create folder + git init + registry entry, start the drafting thread
+    folders/route.ts             POST { path }: folders inside a path, for the wizard's folder browser
+    wizard/route.ts              POST: create folder in the chosen location + git init + registry entry, start the drafting thread
     git/[project]/route.ts       GET branch + changed files; POST { action: 'init' | 'commit' }
     git/[project]/diff/route.ts  GET ?path= : one changed file's diff as numbered lines
     catalog/[project]/route.ts   GET ?kind=skills (global + project skills) | ?kind=files&q= (ranked project files)
@@ -45,8 +46,9 @@ components/
   Chat.tsx           messages, tool rows, thinking, composer (mode, model, effort, Stop)
   modals/AskModal.tsx  one modal for permission, questions and the plan card
   DocsPane.tsx       doc tabs, preview/edit, save, pin, review banner (Approve and start), Draft missing
-  Wizard.tsx         new project: name, folder, stack, docs, Quick/Detailed, model, effort
-  Settings.tsx       projects folder + doc template editor
+  FolderPicker.tsx   folder browser used by the wizard
+  Wizard.tsx         new project: name, folder, location, stack, docs, Quick/Detailed, model, effort
+  Settings.tsx       projects folder, boilerplate folder, doc template editor
   modals/Dialog.tsx  plain modal (focus trap, Esc)
   ChangesPane.tsx    changed files (status letter, doc badge), diff view, commit box; refreshes on run results and window focus
   Weeblet.tsx        the SVG character (stage + mini avatar); the pose is a data attribute, CSS animates it
@@ -56,7 +58,7 @@ lib/
   types.ts           shared types (client-safe)
   client/api.ts      fetch helper (JSON, same origin)
   client/store.ts    reducer: SSE events → thread items, state, open asks
-  docs.ts            the six docs (keys, paths, what each holds), stack presets (client-safe)
+  docs.ts            the project docs (keys, paths, what each holds), stack presets (client-safe)
   host.ts            loopback Host check (DNS-rebinding defence, unit-tested)
   weeblet.ts         Weeblet's pose from a thread view (client-safe, unit-tested)
   client/notify.ts   browser notifications + tab title
@@ -69,7 +71,8 @@ lib/
     pending.ts       awaiting permission/question promises keyed by id
     registry.ts      data/projects.json read/write (atomic)
     sessions.ts      list/read SDK sessions for a project
-    docs.ts          read/write docs, templates (data/templates overrides templates/), drafting + import prompts
+    docs.ts          read/write docs, templates (data/templates, else the boilerplate folder, else templates/), drafting + import prompts
+    folders.ts       which locations a new project may use; create the folder; list folders
     git.ts           git via execFile, no shell: init, state (branch, HEAD, files), fileDiff, commit
     catalog.ts       skills (~/.claude/skills + project .claude/skills, front matter) and project files (git ls-files, else a walk)
     usage.ts         plan meters (ported)
@@ -88,7 +91,7 @@ tests/               unit/, e2e/
    - Otherwise `pending.create()` publishes a `permission` event. The modal POSTs `/answer`, which resolves the promise.
 4. **Question:** AskUserQuestion goes through the same path, shown in the question modal.
 5. **Plan:** ExitPlanMode with the plan → PlanCard. Approve → `setPermissionMode('acceptEdits')` + allow. Revise → deny with your notes.
-6. **Docs, wizard:** the wizard creates the folder, runs `git init`, writes the registry entry, then starts a thread whose first prompt is the drafting prompt built from the templates and your input. You review the drafts in DocsPane, and Approve sends the "start building" message.
+6. **Docs, wizard:** the wizard creates the folder in the chosen location, runs `git init`, writes the registry entry, then starts a thread whose first prompt is the drafting prompt built from the templates and your input. You review the drafts in DocsPane, and Approve sends the "start building" message.
 7. **Changes:** `GET /api/git/:project` re-runs after every `result` event (store `results` counter) and on window focus (edits made in VS Code). A diff is served only for paths git reports as changed. Commit stages all changes (or chosen changed files) and commits with the user's own git identity.
 
 ## SDK options (every run)
@@ -118,7 +121,7 @@ query({ prompt, options: {
 | D1 | New repo; port ai-agency's guard, bus, question modal and usage | Removing the multi-agent parts would cost more than porting the clean parts |
 | D2 | Agent SDK instead of starting the CLI | Same engine and billing, typed messages, canUseTool, resume |
 | D3 | `settingSources: ['user','project']` | Loads global skills and CLAUDE.md natively |
-| D4 | Single agent enforced in code (`agents: {}`, no Agent tool) | The core requirement; `~/.claude/agents` holds agency-* subagents |
+| D4 | Single agent enforced in code (`agents: {}`, no Agent tool) | The core requirement; projects and `~/.claude/agents` can still define subagents |
 | D5 | Sessions in the SDK store | Threads can be shared with `claude --resume` |
 | D6 | No DB, JSON in `data/` | One user, little data |
 | D7 | Docs read on demand through CLAUDE.md's index | Lower cost per turn, same as Claude Code |
@@ -141,6 +144,9 @@ query({ prompt, options: {
 | D25 | Images go as base64 image blocks in the user message (≤5 per message, ≤5 MB each, PNG/JPEG/GIF/WebP), checked again on the server | The API's own limits; the send route takes bodies up to ~35 MB for this |
 | D26 | Notifications fire only when the tab is hidden or the event is for another thread; permission is asked on the first Send or from Settings | Browsers only prompt during a click; no noise while the user is watching |
 | D27 | `proxy.ts` refuses (421) every request whose Host header is not 127.0.0.1, localhost or [::1], pages and API alike; `proxyClientMaxBodySize` is 40 MB | DNS rebinding makes an attacker's page same-origin, so the Origin check alone let it drive the agent. The browser still sends the attacker's name as Host. The proxy buffers bodies and silently truncates past its limit, which must stay above the send route's image limit |
+| D28 | New projects can go in any local folder except system folders, `~/.claude`, `~/.ssh`, generated folders and this app; links are resolved first. An existing folder is used only when empty. Network paths are refused before any disk access, and listing folders is a POST | The user keeps projects in several places. Opening a network path can send the Windows login to another machine, and a GET could be triggered by another site |
+| D29 | Templates come from a boilerplate folder the user owns, read at draft time | One place to edit; a change applies to the next project with no copy step |
+| D30 | Weeblet can read all of `~/.claude/skills`, and save Markdown in the library skills `ui-snippets` and `dev-playbooks` (auto-allowed only in Auto-accept edits). Any other skill, or a library `SKILL.md` edit that adds hooks, tool grants or inline commands, always asks. The rest of `~/.claude` stays closed, and Bash can't touch the folder | Work is reused across projects. Skills are instructions every project follows, so changing one is a bigger step than changing a project file |
 | D20 | Registry writes retry the rename on EPERM/EBUSY/EACCES, and every registry write in `send()` happens before the run starts | Windows refuses a rename while another request reads the file; a failed write must never leave a run going |
 
 ## Constraints

@@ -58,5 +58,5 @@ export function addedFile(content: string): DiffLine[] {
   return [{ kind: 'hunk', text: `@@ -0,0 +1,${lines.length} @@ new file` }, ...lines.map((text, i) => ({ kind: 'add' as const, text, newNo: i + 1 }))];
 }
 
-/** CLAUDE.md and docs/*.md get a "doc" badge. */
-export const isDoc = (p: string) => /^(CLAUDE\.md|docs\/[^/]+\.md)$/i.test(p.replace(/\\/g, '/'));
+/** CLAUDE.md, TODO.md and docs/*.md get a "doc" badge. */
+export const isDoc = (p: string) => /^(CLAUDE\.md|TODO\.md|docs\/[^/]+\.md)$/i.test(p.replace(/\\/g, '/'));

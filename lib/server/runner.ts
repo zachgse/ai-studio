@@ -6,7 +6,7 @@ import { query, type CanUseTool, type HookCallback, type Query, type SDKMessage,
 import type { PermissionMode, Question, RunState } from '@/lib/events';
 import type { Project } from '@/lib/types';
 import { publish } from './bus';
-import { checkTool, within, type GuardContext } from './guard';
+import { checkTool, inLibrary, within, type GuardContext } from './guard';
 import { closeThreadAsks, waitFor, type PermissionAnswer, type PlanAnswer, type QuestionAnswer } from './pending';
 import { findThread, getSettings, newThreadMeta, updateProject } from './registry';
 import { resultText } from './sessions';
@@ -18,6 +18,7 @@ import { resultText } from './sessions';
 const STUDIO_APPEND = `You are Weeblet, the single agent of Claude Studio, a local UI for Claude Code. You work alone: never start subagents.
 - Before a task, load the skills from the user's skills folder that match it (Next.js, React, TypeScript, database, testing, design and so on).
 - The project's CLAUDE.md has a context index of its docs (docs/requirements.md, architecture.md, database.md, design-system.md, implementation.md). Read only the docs a task needs.
+- You can read every global skill in ~/.claude/skills and save Markdown entries in its two libraries, ui-snippets (UI code) and dev-playbooks (setups and fixes). Use Read, Write and Edit for that, not Bash. Creating or changing any other skill asks the user.
 - When you change a decision, schema, design rule or the build flow, update the doc that owns it in the same change. If the project has a TODO.md, tick tasks as they finish.
 - Never commit unless the user asks.`;
 
@@ -28,11 +29,14 @@ type Run = {
   queue: MessageQueue;
   abort: AbortController;
   lastTotal: number;
+  /** The permission mode right now; setMode keeps it current. */
+  mode: PermissionMode;
   /** The plan file the CLI wrote in plan mode (~/.claude/plans/*.md), shown on ExitPlanMode. */
   planFile?: string;
 };
 
 const PLANS_DIR = path.join(os.homedir(), '.claude', 'plans');
+const SKILLS = { dir: path.join(os.homedir(), '.claude', 'skills'), libraries: ['ui-snippets', 'dev-playbooks'] };
 
 const g = globalThis as typeof globalThis & { __studioRuns?: Map<string, Run> };
 const runs: Map<string, Run> = (g.__studioRuns ??= new Map());
@@ -126,13 +130,13 @@ export async function send(project: Project, threadId: string, text: string, opt
     m.title ??= text.replace(/\s+/g, ' ').slice(0, 60);
   });
   const settings = await getSettings();
-  const ctx: GuardContext = { projectDir: fresh.dir, readRoot: settings.projectsRoot, extraWriteDirs: [PLANS_DIR] };
+  const ctx: GuardContext = { projectDir: fresh.dir, readRoot: settings.projectsRoot, extraWriteDirs: [PLANS_DIR], skills: SKILLS };
 
   const queue = new MessageQueue();
   const abort = new AbortController();
   queue.push(userMessage(threadId, text, opts.images));
 
-  const run: Run = { threadId, projectId: fresh.id, queue, abort, lastTotal: 0, q: undefined as unknown as Query };
+  const run: Run = { threadId, projectId: fresh.id, queue, abort, lastTotal: 0, mode: opts.mode ?? fresh.mode, q: undefined as unknown as Query };
   run.q = query({
     prompt: queue,
     options: {
@@ -175,7 +179,10 @@ export async function setMode(threadId: string, projectId: string, mode: Permiss
     p.mode = mode;
   });
   const run = runs.get(threadId);
-  if (run) await run.q.setPermissionMode(mode).catch(() => {});
+  if (run) {
+    run.mode = mode;
+    await run.q.setPermissionMode(mode).catch(() => {});
+  }
   publish({ type: 'mode', threadId, mode });
 }
 
@@ -238,6 +245,15 @@ function makeCanUseTool(run: Run, ctx: GuardContext): CanUseTool {
       if (!a.approve) return { behavior: 'deny', message: a.note ? `The user wants changes to the plan: ${a.note}` : 'The user did not approve the plan. Ask what to change.' };
       await setMode(threadId, projectId, 'acceptEdits');
       return { behavior: 'allow', updatedInput: input };
+    }
+
+    // The CLI asks about everything outside the project. Reading a global skill never needs a prompt;
+    // in Auto-accept edits, library entries are edits like any other.
+    if (!verdict) {
+      const file = path.resolve(ctx.projectDir, String(input.file_path ?? input.path ?? ''));
+      const reads = (tool === 'Read' || tool === 'Glob' || tool === 'Grep') && within(file, SKILLS.dir);
+      const saves = run.mode === 'acceptEdits' && (tool === 'Write' || tool === 'Edit') && inLibrary(ctx, file);
+      if (reads || saves) return { behavior: 'allow', updatedInput: input };
     }
 
     const rule = ruleFor(tool, input);

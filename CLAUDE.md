@@ -34,7 +34,7 @@ Read only the docs a task needs.
 
 ## Safety and quality
 - The app must stay single-agent: every `query()` passes `agents: {}` and leaves the `Agent`/`Task` tool out.
-- Every tool call goes through `lib/guard.ts` before `canUseTool` asks the user. Writes are allowed only inside the project folder. Secrets (`.env*`, keys, credentials) are always denied. Bash goes through a blocklist.
+- Every tool call goes through `lib/guard.ts` before `canUseTool` asks the user. Writes are allowed only inside the project folder, plus Markdown in the global skills folder: the two library skills (`ui-snippets`, `dev-playbooks`) follow the mode, any other skill always asks. Secrets (`.env*`, keys, credentials) are always denied. Bash goes through a blocklist.
 - The server binds 127.0.0.1 only. `proxy.ts` refuses any request whose Host is not loopback (DNS rebinding). API routes also check same-origin and the JSON content type, plus `STUDIO_TOKEN` when it is set. If a route's body limit goes up, keep `proxyClientMaxBodySize` above it.
 - Never commit to a user's project unless the user clicked Commit or asked for it.
 - `npx tsc --noEmit` and `npm test` must pass before a task is ticked. UI tasks also need a browser check.
